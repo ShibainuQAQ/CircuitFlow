@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.yiye.tests">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <application android:label="一页清单测试"/>
+  <instrumentation android:name="cn.yiye.tests.Check" android:targetPackage="cn.yiye.list"/>
+</manifest>
