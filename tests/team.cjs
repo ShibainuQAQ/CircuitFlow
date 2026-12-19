@@ -23,6 +23,8 @@ const code='192.168.0.2:45300/1234567890123456789012'
      exchange:(code,data,ticket)=>window.sendTest(data).then(reply=>window.roomReply(ticket,JSON.stringify(reply)))
    }},code)
    await pg.goto('file://'+process.cwd()+'/www/index.html')
+   await pg.check('#hideWelcome')
+   await pg.click('#enterApp')
    return pg
  }
  const a=await phone(),b=await phone()

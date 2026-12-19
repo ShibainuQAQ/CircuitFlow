@@ -8,6 +8,8 @@ const assert=require('node:assert/strict')
  const errors=[]
  p.on('pageerror',e=>errors.push(String(e)))
  await p.goto('file://'+process.cwd()+'/www/index.html')
+ await p.check('#hideWelcome')
+ await p.click('#enterApp')
  const act=(a)=>p.locator('[data-act="'+a+'"]').first().click()
  const fill=(s,v)=>p.fill('#'+s,v)
  const submit=()=>p.click('.primary')

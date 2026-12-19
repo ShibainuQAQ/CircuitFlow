@@ -17,6 +17,8 @@ const token=require('node:crypto').randomBytes(32).toString('hex')
    p.on('pageerror',e=>errors.push(String(e)))
    p.setDefaultTimeout(4500)
    await p.goto('file://'+process.cwd()+'/www/index.html')
+   await p.check('#hideWelcome')
+   await p.click('#enterApp')
    await p.click('[data-id=projects]')
    return p
  }

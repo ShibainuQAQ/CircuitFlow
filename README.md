@@ -2,7 +2,7 @@
 
 给电类竞赛队伍用的 Android 项目清单。跟踪 PCB、代码与整机调试进度，分配任务，记录实验结果，赛后按垫付人核对报销。支持单机使用、同网协作和自托管异地同步。
 
-**[下载安卓安装包 v1.1](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.1.1](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -50,6 +50,8 @@
 
 ## 安装与日常使用
 
+启动时会显示[实验版说明](previews/welcome.png)。点击邮箱可向作者反馈，点击 GitHub 或 Gitee 可打开对应仓库。勾选「以后不再显示」即可在本机关闭后续启动提示，此设置不会同步给队友。
+
 1. 下载仓库根目录的 [一页清单.apk](./一页清单.apk)，传到 Android 8.0 或以上的手机安装。建议使用较新的 Android 系统 WebView。安装后桌面名称为「一页清单」。
 2. 在「日程」点右下角的 **＋**。粘贴多行文本时，每行生成一项任务。连续输入可以点「保存并再记一条」。
 3. 点「设置时间」选择提醒时刻。首次设置请允许通知。如页面出现「去设置」，按提示检查通知和闹钟权限。缺少准时闹钟权限或系统限制后台活动时，提醒可能延迟。
@@ -89,6 +91,7 @@ cd CircuitFlow
 ```sh
 node --test tests/core.test.cjs
 npm install --no-save --package-lock=false playwright-core@1.55.0
+node tests/welcome.cjs
 node tests/ui.cjs
 node tests/contest.cjs
 node tests/team.cjs

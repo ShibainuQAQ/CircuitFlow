@@ -404,4 +404,36 @@ setInterval(refresh,3000)
 render()
 try{sync()}catch{toast('未能设置提醒，请重新打开应用')}
 
+const welcomeKey='circuitflow-hide-welcome'
+function showWelcome(){
+  if(sheet.open||localStorage.getItem(welcomeKey)==='1')return
+  sheet.innerHTML=`<section class="welcome" aria-labelledby="welcomeHeading">
+    <h2 id="welcomeHeading"><img width="32" height="32" src="mark.svg" alt="">感谢使用一页清单</h2>
+    <p>本项目为初期实验版本，感谢各位的使用！如有建议，欢迎给作者的 QQ 邮箱留言：</p>
+    <a href="mailto:2243184713@qq.com">2243184713@qq.com</a>
+    <p>本项目已在 GitHub 和 Gitee 开源。欢迎访问下面的仓库，给项目点个 Star！</p>
+    <div class="repositories">
+      <a href="https://github.com/ShibainuQAQ/CircuitFlow" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://gitee.com/shibainu1145/circuit-flow" target="_blank" rel="noopener noreferrer">Gitee ↗</a>
+    </div>
+    <label><input type="checkbox" id="hideWelcome">以后不再显示</label>
+    <button id="enterApp" autofocus>我知道了</button>
+  </section>`
+  $('#hideWelcome').onchange=e=>{
+    try{
+      if(e.target.checked)localStorage.setItem(welcomeKey,'1')
+      else localStorage.removeItem(welcomeKey)
+    }catch{e.target.checked=false;e.target.parentElement.append('（设置未保存）')}
+  }
+  $('#enterApp').onclick=()=>sheet.close()
+  if(native)sheet.querySelectorAll('a').forEach(a=>a.onclick=e=>{
+    e.preventDefault()
+    if(a.protocol==='mailto:')native.feedback()
+    else native.openLink(a.href)
+  })
+  sheet.showModal()
+}
+window.showWelcome=showWelcome
+showWelcome()
+
 resumeCloud()

@@ -79,7 +79,10 @@ public final class MainActivity extends Activity {
             pendingId=null;
         }
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);readIntent(intent);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);
+        if(ready && Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_LAUNCHER)){
+            web.evaluateJavascript("window.showWelcome()",null);
+        }else readIntent(intent);}
     @Override protected void onResume(){super.onResume();refresh();}
     private void refresh(){if(ready)web.evaluateJavascript("window.statusChanged()",null);}
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
@@ -165,6 +168,12 @@ public final class MainActivity extends Activity {
                 exportBody=data;
                 try{startActivityForResult(save,14);}
                 catch(android.content.ActivityNotFoundException e){exportBody=null;notice("未找到文件选择器");}
+            });
+        }
+        @JavascriptInterface public void feedback(){
+            runOnUiThread(()->{
+                try{startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:2243184713@qq.com")));}
+                catch(android.content.ActivityNotFoundException e){notice("未安装邮件应用，请长按邮箱地址复制");}
             });
         }
         @JavascriptInterface public void openLink(String url){

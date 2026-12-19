@@ -38,6 +38,7 @@ public class Check extends Instrumentation {
             runOnMainSync(()->web=find(activity.getWindow().getDecorView()));
             for(int i=0;i<30 && !"true".equals(js("typeof taskForm==='function'"));i++)Thread.sleep(300);
             require("true".equals(js("typeof taskForm==='function'")),"App did not load: "+js("document.body.innerText"));
+            js("document.querySelector('#enterApp')?.click()");
             require("true".equals(js("document.querySelector('.add').click();document.querySelector('dialog').open")),"Add");
             require("true".equals(js("document.querySelector('#title').value='Yiye test';document.querySelector('.primary').click();document.body.innerText.includes('Yiye test')")),"Task missing");
             require("true".equals(js("document.querySelector('.tick').click();document.querySelector('.done')!==null")),"Completion");

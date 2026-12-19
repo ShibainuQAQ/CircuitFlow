@@ -352,3 +352,15 @@ fieldset input{appearance:auto;accent-color:var(--green);width:18px;height:18px;
 #invite{height:120px;overflow-wrap:anywhere;word-break:break-all}
 #useCode,#online,#copyCode,#leave,#closeCloud{margin:6px auto}
 #online{background:var(--green);color:white;width:100%;border-radius:10px;margin-top:18px}
+
+#sheet:has(.welcome){inset:0;margin:auto;width:calc(100% - 36px);max-width:390px;border-radius:18px;padding:24px 22px 20px}
+.welcome h2,.welcome label,.welcome a,.repositories{display:flex;align-items:center;gap:10px}
+.welcome h2{margin:0;font-size:19px}
+.welcome p{margin:16px 0 0;font-size:15px;line-height:1.75;color:var(--ink)}
+.welcome a{color:var(--green);font-weight:550;min-height:44px;text-underline-offset:4px}
+.welcome>a{margin-bottom:-9px;user-select:text}
+.repositories{margin:12px 0 6px}
+.repositories a{flex:1;justify-content:center;text-decoration:none;background:#edf3ee;border-radius:10px}
+.welcome label{min-height:48px;color:var(--fog);font-size:14px;margin-bottom:6px}
+.welcome input{appearance:auto;width:18px;height:18px;accent-color:var(--green)}
+#enterApp{width:100%;min-height:46px;background:var(--green);color:white;border-radius:10px}
