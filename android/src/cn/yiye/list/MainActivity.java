@@ -46,6 +46,8 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req) {
                 String url=req.getUrl().toString();
+                if(!url.startsWith(ROOT)&&"https".equals(req.getUrl().getScheme())&&
+                    req.getUrl().getPath()!=null&&req.getUrl().getPath().matches("/v1/rooms(/[a-zA-Z0-9_-]{32})?"))return null;
                 if(url.startsWith(ROOT)){
                     String name=url.substring(ROOT.length());
                     if(name.matches("[a-z]+[.](js|html|css|svg|png|webmanifest)")){
@@ -90,7 +92,89 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private String exportBody;
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code!=14)return;
+        final String contents=exportBody;
+        exportBody=null;
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        final Uri dest=data.getData();
+        new Thread(()->{
+            try(java.io.OutputStream out=getContentResolver().openOutputStream(dest,"wt")){
+                if(contents==null||out==null)throw new IOException();
+                out.write(contents.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }catch(Exception ex){notice("保存失败，请重试");return;}
+            notice("报销明细已保存");
+        }).start();
+    }
+    private void notice(String text){
+        runOnUiThread(()->android.widget.Toast.makeText(this,text,android.widget.Toast.LENGTH_SHORT).show());
+    }
+    private volatile Room room;
+    private final java.util.concurrent.ExecutorService client=java.util.concurrent.Executors.newSingleThreadExecutor();
+    @Override protected void onDestroy(){
+        super.onDestroy();
+        if(room!=null)room.close();
+        client.shutdownNow();
+        web.destroy();
+    }
+    private String incoming(String data){
+        java.util.concurrent.CompletableFuture<String> result=new java.util.concurrent.CompletableFuture<>();
+        runOnUiThread(()->{
+            if(isDestroyed()||room==null){result.complete("{}");return;}
+            web.evaluateJavascript("window.receiveRoom("+JSONObject.quote(data)+")",result::complete);
+        });
+        try{return result.get(4,java.util.concurrent.TimeUnit.SECONDS);}
+        catch(Exception ignored){return "{}";}
+    }
     public final class Bridge {
+        @JavascriptInterface public synchronized String startRoom(){
+            try{
+                if(room!=null)room.close();
+                room=new Room(Room.address(),MainActivity.this::incoming);
+                return room.code();
+            }catch(Exception ignored){return "";}
+        }
+        @JavascriptInterface public synchronized void stopRoom(){
+            if(room!=null)room.close();
+            room=null;
+        }
+        @JavascriptInterface public void exchange(String code,String request,String ticket){
+            client.execute(()->{
+                String response;
+                try{response=Room.exchange(code,request);}
+                catch(Exception ex){response="{}";}
+                final String answer=response;
+                runOnUiThread(()->{
+                    if(!isDestroyed())web.evaluateJavascript("window.roomReply("+JSONObject.quote(ticket)+","+JSONObject.quote(answer)+")",null);
+                });
+            });
+        }
+        @JavascriptInterface public void copyInvite(String text){
+            runOnUiThread(()->{
+                android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("CircuitFlow",text));
+            });
+        }
+
+        @JavascriptInterface public void exportCsv(String file,String data){
+            runOnUiThread(()->{
+                Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("text/csv").putExtra(Intent.EXTRA_TITLE,file);
+                exportBody=data;
+                try{startActivityForResult(save,14);}
+                catch(android.content.ActivityNotFoundException e){exportBody=null;notice("未找到文件选择器");}
+            });
+        }
+        @JavascriptInterface public void openLink(String url){
+            Uri uri=Uri.parse(url);
+            if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null)return;
+            runOnUiThread(()->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,uri).addCategory(Intent.CATEGORY_BROWSABLE));}
+                catch(android.content.ActivityNotFoundException e){notice("请先安装浏览器");}
+            });
+        }
         @JavascriptInterface public String status(){
             if(!Reminders.allowed(MainActivity.this))return "disabled";
             return Reminders.exact(MainActivity.this)?"ok":"inexact";

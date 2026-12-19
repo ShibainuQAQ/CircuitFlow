@@ -14,3 +14,6 @@ xcuserdata/
 .env.*
 local.properties
 node_modules/
+
+/server/data/
+/data/

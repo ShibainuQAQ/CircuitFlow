@@ -1,0 +1,24 @@
+services:
+  sync:
+    build: .
+    restart: unless-stopped
+    environment:
+      CREATE_TOKEN: ${CREATE_TOKEN:?Set CREATE_TOKEN}
+    volumes:
+      - rooms:/data
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+    depends_on:
+      - sync
+volumes:
+  rooms:
+  certs:

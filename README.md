@@ -1,13 +1,13 @@
 # CircuitFlow · 一页清单
 
-一款给电类竞赛选手用的 Android 项目清单。把 PCB 设计、代码开发和整机调试放在同一页，随时看各组进度、哪些环节受阻，以及离交付还有几天。
+给电类竞赛队伍用的 Android 项目清单。跟踪 PCB、代码与整机调试进度，分配任务，记录实验结果，赛后按垫付人核对报销。支持单机使用、同网协作和自托管异地同步。
 
-**[下载 Android 安装包](./一页清单.apk?raw=true)** · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.1](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
-  <img src="previews/day.png" alt="今日日程，按时间排列任务和提醒" width="31%">
-  <img src="previews/add.png" alt="添加任务，选择日期、提醒和项目" width="31%">
+  <img src="previews/materials.png" alt="物料台账与各队员待收款" width="31%">
+  <img src="previews/team.png" alt="队员分工和代码仓库" width="31%">
 </p>
 
 ## 用一场比赛试试
@@ -26,6 +26,28 @@
 - **排期**由你决定。模板任务默认不占用今日日程，可以在「清单」中查看。比赛截止日期用于倒计时，需要提醒时请给具体任务设置日期和时间。
 - **分组**可以改名，也可以按赛题增加「电源模块」「技术报告」等分组。删除项目后，任务仍保留在「清单」里。
 
+## 从分工到验收
+
+在「团队」添加队员和分工，选择本机身份。点任务标题指定负责人，填写日期、提醒和下一步。建议每次交接只写一件可以验证的事，例如「用示波器测 3.3 V 电源纹波并记录峰峰值」。负责人标为「进行中」，有结果后改为「待验收」，复核通过再勾选完成。点队员名字即可查看其承担的任务。
+
+「记录」自动保留任务和物料等变更。点「写记录」记录测试条件、实测值、问题和下一步。「只看手记」可筛掉自动日志。在「团队 → 代码与资料」可以保存多个 GitHub、Gitee 和文档链接，点链接会在外部打开。链接不自动读取代码进度。
+
+## 物料与报销
+
+在「物料 → 记一笔」填写名称、规格、数量、单价、采购日期、垫付人、票据号或备注。支持四位小数的元件单价，按每笔数量乘以单价后四舍五入到分。例如 100 个单价 0.0135 元的电阻计入 1.35 元。运费、打样费可单独记一笔。
+
+- 采购额包含所有状态。待收款由「待报销」和「已提交」组成，已报销和不报销分别统计。
+- 点明细修改报销阶段。可导出全部或按状态筛选的 CSV，在 Excel 或 WPS 核对明细、票据和合计。原始发票请单独保存。
+
+## 多台手机协作
+
+- **异地**　由一人按[部署说明](server/README.md)启动服务，在「团队 → 协作同步 → 发起异地协作」创建共享。队员在「项目 → 用邀请码加入竞赛」粘贴邀请码。
+- **同一 Wi-Fi 或热点**　队长点「团队 → 协作同步 → 同网发起」，复制邀请码。所有人保持应用在前台，路由器需允许设备间通信。结束后邀请码失效。
+- 每台设备同时连接一个竞赛，前台约每 6 秒检查更新。不同任务可以合并，同一项冲突时分别选择版本。邀请码允许读写整个竞赛，请私下分享。身份仅用于署名和提醒筛选。
+- 提醒在各手机本地触发。选择身份后只提醒自己负责及未分配的任务。新提醒需要提前同步到手机，后台不接收服务器推送。
+
+[日程截图](previews/day.png) · [添加任务](previews/add.png) · [记录页](previews/journal.png)
+
 ## 安装与日常使用
 
 1. 下载仓库根目录的 [一页清单.apk](./一页清单.apk)，传到 Android 8.0 或以上的手机安装。建议使用较新的 Android 系统 WebView。安装后桌面名称为「一页清单」。
@@ -43,6 +65,7 @@
 | --- | --- |
 | [www](www/) | 清单、竞赛模板、日期和提醒逻辑 |
 | [android](android/) | WebView 宿主、通知渠道、闹钟调度和开机恢复 |
+| [server](server/) | 自托管同步服务、Docker Compose 和部署说明 |
 | [scripts](scripts/) | 应用与仪器测试 APK 的构建脚本 |
 | [tests](tests/) | 核心逻辑、浏览器交互和 Android 仪器测试 |
 | [previews](previews/) | 界面截图，使用示例数据 |
@@ -68,6 +91,16 @@ node --test tests/core.test.cjs
 npm install --no-save --package-lock=false playwright-core@1.55.0
 node tests/ui.cjs
 node tests/contest.cjs
+node tests/team.cjs
+node tests/online.cjs
 ```
 
-Android 15 模拟器已验证竞赛进度、设置及取消提醒，以及应用退到后台后同时收到两条任务通知。不同品牌手机的锁屏和省电策略仍需真机验证。运行 [Android 仪器测试](tests/android/) 请使用独立测试设备，测试会写入示例任务并替换提醒队列。
+1.1 版的团队和报销流程使用浏览器测试，异地同步使用两个独立浏览器客户端连接本机 Node.js 服务测试。同网传输可在有局域网地址的机器上运行以下检查。
+
+```sh
+mkdir -p build/room
+javac --release 8 -encoding UTF-8 -d build/room android/src/cn/yiye/list/Room.java tests/RoomTest.java
+java -cp build/room cn.yiye.list.RoomTest
+```
+
+1.0 版在 Android 15 模拟器已验证竞赛进度、设置及取消提醒，以及应用退到后台后同时收到两条任务通知。不同品牌手机的锁屏和省电策略仍需真机验证。运行 [Android 仪器测试](tests/android/) 请使用独立测试设备，测试会写入示例任务并替换提醒队列。

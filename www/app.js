@@ -42,7 +42,7 @@ function clearToast(){
 }
 function sync(request=false){
   if(!native)return
-  const list=alarms(db.tasks)
+  const list=alarms(alertTasks())
   if(!native.schedule(JSON.stringify(list),request && list.length>0))throw new Error('schedule')
 }
 function save(previous,request=false){
@@ -55,6 +55,8 @@ function save(previous,request=false){
 function commit(change,message,request=false){
   const prev=JSON.parse(JSON.stringify(db))
   change()
+  recordChanges(prev)
+  if(room?.id&&!room.host&&getProject(room.id)&&!Exchange.same(getProject(room.id),prev.projects.find(p=>p.id===room.id)))room.message='本机已保存，待同步'
   if(!save(prev,request))return false
   render()
   if(message)toast(message,()=>{
@@ -66,6 +68,7 @@ function commit(change,message,request=false){
   return true
 }
 function go(tab,id=''){
+  section='plan';memberFilter='';billFilter='';manualOnly=false
   view=tab;project=id;selectedTrack='';query='';date=today;showDone=true
   render()
   window.scrollTo(0,0)
@@ -75,8 +78,9 @@ function render(){
   const active=view==='project'?'projects':view
   $('#tabs').innerHTML=[['day','日程','calendar'],['all','清单','list'],['projects','项目','folder']].map(([id,title,glyph])=>
     `<button data-act="tab" data-id="${id}" ${active===id?'aria-current="page"':''}>${icon(glyph,23)}${title}</button>`).join('')
-  $('.add').innerHTML=icon('plus',29)+'<span>'+(view==='projects'?'新建项目':'添加任务')+'</span>'
-  $('.add').setAttribute('aria-label',view==='projects'?'新建项目':'添加任务')
+  const addText=view==='projects'?'新建项目':plusNames[section]
+  $('.add').innerHTML=icon('plus',29)+'<span>'+addText+'</span>'
+  $('.add').setAttribute('aria-label',addText)
   const isDay=view==='day'
   let title=isDay?label(date):view==='project'?getProject(project)?.title:view==='projects'?'我的项目':'全部清单'
   const month=Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日'
@@ -119,11 +123,13 @@ function row(t){
     const group=p.tracks?.find(g=>g.id===t.track)
     meta.push(dot(p)+esc(p.title)+(group?' · '+esc(group.title):''))
   }
+  if(p&&person(p,t.owner))meta.push(esc(person(p,t.owner)))
+  if(!t.done&&!t.blocker&&t.phase)meta.push('<span class="metaActive">'+esc(t.phase)+'</span>')
   if(!t.done&&t.blocker)meta.push('<span class="reason">受阻 · '+esc(t.blocker)+'</span>')
   if(showDate)meta.push(`<span class="${late?'late':''}">${label(t.date)}</span>`)
   return `<div class="row ${t.done?'done':''}">
     <button class="tick" aria-label="${t.done?'恢复':'完成'} ${esc(t.title)}" data-act="tick" data-id="${t.id}"><span>${t.done?icon('check',16):''}</span></button>
-    <button class="task" data-act="task" data-id="${t.id}"><span class="name">${esc(t.title)}</span>${meta.length?'<small>'+meta.join('<em></em>')+'</small>':''}</button>
+    <button class="task" data-act="task" data-id="${t.id}"><span class="name">${esc(t.title)}</span>${meta.length?'<small>'+meta.join('<em></em>')+'</small>':''}${!t.done&&t.next?'<small>下一步 · '+esc(t.next)+'</small>':''}</button>
     ${t.time?`<button class="time ${late?'late':''}" data-act="task" data-id="${t.id}">${icon('bell',15)}${t.time}</button>`:''}
   </div>`
 }
@@ -144,13 +150,14 @@ function renderContent(){
   let html=''
   if(view==='projects'){
     html=group('项目',db.projects.length,'<button data-act="contest">'+icon('plus',17)+'新建竞赛</button>')
+    html+=joinButton()
     for(const p of db.projects){
       const tasks=db.tasks.filter(t=>t.project===p.id)
       html+=`<button class="project" data-act="project" data-id="${p.id}"><span style="color:${p.color}">${icon('folder',24)}</span><strong>${esc(p.title)}${p.tracks?'<small>电类竞赛　'+countdown(p)+'</small>':''}</strong><small>${tasks.filter(t=>t.done).length} / ${tasks.length} 完成</small>${icon('right',17)}</button>`
     }
     html+=db.projects.length?'<button class="inline" data-act="add">'+icon('plus',19)+'新建项目</button>':empty('还没有项目','新建项目')
   }else if(view==='project'&&getProject(project)?.tracks){
-    html=contestPage(getProject(project),db.tasks.filter(t=>t.project===project).sort(compare))
+    html=workspace(getProject(project),db.tasks.filter(t=>t.project===project).sort(compare))
   }else{
     const tasks=db.tasks.filter(t=>matches(t,view,date,project,query,today)).sort(compare)
     const done=tasks.filter(t=>t.done),pending=tasks.filter(t=>!t.done)
@@ -170,7 +177,7 @@ function statusChanged(){
   const n=$('#notice')
   if(!n)return
   n.innerHTML=''
-  if(!alarms(db.tasks).length)return
+  if(!alarms(alertTasks()).length)return
   const state=native?native.status():'web'
   const msgs={web:'浏览器预览仅在页面打开时提醒',disabled:'通知未开启，无法收到任务提醒',inexact:'如需准时提醒，请允许设置闹钟'}
   if(msgs[state])n.innerHTML=`<button data-act="settings">${msgs[state]}${native?'　去设置':''}</button>`
@@ -228,11 +235,15 @@ function projectForm(id,contest=false){
     color=b.dataset.color;b.setAttribute('aria-pressed','true')
   })
   deleting=()=>{
+    if(p?.tracks&&!confirm('删除本机项目和物料、队员、记录、链接？任务会保留在清单中。'))return
+    if(room?.id===id)stopSharing()
     sheet.close()
     go('projects')
     commit(()=>{
+      if(db.bases)delete db.bases[id]
+      if(db.identity)delete db.identity[id]
       db.projects=db.projects.filter(item=>item.id!==id)
-      db.tasks.forEach(t=>{if(t.project===id){t.project='';t.track='';t.blocker=''}})
+      db.tasks.forEach(t=>{if(t.project===id){t.project='';t.track='';t.blocker='';t.phase='';t.owner='';t.next=''}})
     },'项目已删除，任务已保留')
   }
 }
@@ -248,6 +259,9 @@ function taskForm(id){
     <option value="new">＋ 新建项目</option></select></div>
   <div id="trackFields" hidden>
     <div class="field">${icon('list',19)}分组<select id="track" aria-label="竞赛分组"></select></div>
+    ${field('负责人',choice('owner',''))}
+    ${field('进度',choice('phase',options([['','待办'],['进行中','进行中'],['待验收','待验收']],t?.phase)))}
+    ${field('下一步',input('next',t?.next,'可选，如 复测电源纹波','maxlength="160"'))}
     <label class="field">受阻原因<input type="text" id="blocker" maxlength="100" placeholder="可选，如等待打样" value="${esc(t?.blocker||'')}"></label>
   </div>
   <input id="newProject"  placeholder="项目名称" aria-label="新项目名称" maxlength="40" hidden>
@@ -259,6 +273,9 @@ function taskForm(id){
     if(!values.date&&values.time)return error('请先选择提醒日期')
     if(!values.date&&view==='day')return error('请选择日期')
     const hasTracks=!!getProject(values.project)?.tracks
+    values.owner=hasTracks?val('owner'):''
+    values.phase=hasTracks?val('phase'):''
+    values.next=hasTracks?val('next'):''
     values.track=hasTracks?$('#track').value:''
     values.blocker=hasTracks?$('#blocker').value.trim():''
     const at=timeOf(values)
@@ -271,6 +288,7 @@ function taskForm(id){
       values.project=newP.id
     }
     if(hasTracks&&view==='project'&&values.project===project)selectedTrack=values.track||'other'
+    if(t&&t.project&&t.project!==values.project&&(db.bases?.[t.project]||room?.id===t.project))return error('协作任务不能直接移出竞赛，请复制标题另建任务')
     if(!commit(()=>{
       if(newP&&!getProject(newP.id))db.projects.push(newP)
       if(t)Object.assign(t,values,{title:titles[0],done:toggle?!t.done:t.done})
@@ -281,7 +299,7 @@ function taskForm(id){
         const option=new Option(newP.title,newP.id)
         $('#project').add(option,1);$('#project').value=newP.id;$('#newProject').hidden=true
       }
-      $('#title').value='';$('#time').value='';$('#blocker').value='';updateClock()
+      $('#title').value='';$('#time').value='';$('#blocker').value='';$('#next').value='';updateClock()
       $('#hint').textContent='已添加 '+titles.length+' 项，可继续输入'
       error('');$('#title').focus()
     }else{
@@ -321,6 +339,8 @@ function updateClock(){
 }
 function back(){
   if(sheet.open)sheet.close()
+  else if(view==='project'&&memberFilter&&section==='plan'){memberFilter='';changeSection('people')}
+  else if(view==='project'&&section!=='plan')changeSection('plan')
   else if(view==='project')go('projects')
   else if(view!=='day'||date!==today)go('day')
   else return false
@@ -349,7 +369,7 @@ document.addEventListener('click',e=>{
     case 'newTrack':trackForm();break
     case 'renameTrack':trackForm(id);break
     case 'editProject':projectForm(id);break
-    case 'add':view==='projects'?projectForm():taskForm();break
+    case 'add':view==='projects'?projectForm():workspaceAdd();break
     case 'task':taskForm(id);break
     case 'tick':{
       const task=getTask(id)
@@ -362,6 +382,7 @@ document.addEventListener('click',e=>{
     case 'delete':deleting();break
     case 'undo':undo?.();break
     case 'settings':native?.settings();break
+    default:if(Object.hasOwnProperty.call(moreActions,act))moreActions[act](id)
   }
 })
 let lastCheck=Date.now()
@@ -372,7 +393,7 @@ function refresh(){
     today=day();render()
   }
   if(!native){
-    const due=alarms(db.tasks,lastCheck).filter(a=>a.at<=now)
+    const due=alarms(alertTasks(),lastCheck).filter(a=>a.at<=now)
     if(due.length)toast('提醒 · '+due.map(a=>a.title).join('、'))
   }
   if(Math.floor(lastCheck/60000)!==Math.floor(now/60000))renderContent()
@@ -382,3 +403,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
 setInterval(refresh,3000)
 render()
 try{sync()}catch{toast('未能设置提醒，请重新打开应用')}
+
+resumeCloud()
