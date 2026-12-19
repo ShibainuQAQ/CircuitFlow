@@ -1,0 +1,16 @@
+.tools/
+.DS_Store
+build/
+*.keystore
+*.jks
+xcuserdata/
+.signing/
+*.p12
+*.pfx
+*.pem
+*.key
+*.idsig
+.env
+.env.*
+local.properties
+node_modules/
