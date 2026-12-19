@@ -98,7 +98,7 @@ const code='192.168.0.2:45300/1234567890123456789012'
      assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth),id+width)
    }
  }
- await section('people');await act('share');await save();await save();await save()
+ await section('people');await act('share');await act('mode','local');await act('lan');await save();await save()
  p=b;await act('tab','projects');await act('join');await set('title',code);await save()
  await p.locator('#myself').waitFor()
  await select('myself',members[1])

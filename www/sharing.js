@@ -3,7 +3,7 @@
 // Each guest retains its last shared snapshot for a three-way merge on reconnect.
 let room=null, pending=null
 function joinButton(){
-  return bar(tool('join','用邀请码加入竞赛'))
+  return bar(tool('join','用邀请码加入竞赛'),tool('modes','协作与备份'))
 }
 function snapshot(id){
   const p=getProject(id)
@@ -21,6 +21,7 @@ function statusRoom(r,msg){
 function stopSharing(){
   if(room?.host)native.stopRoom()
   if(room?.cloud)localStorage.removeItem(sessionKey)
+  if(room?.team)localStorage.removeItem('cf-active')
   room=null
   if(pending)pending.resolve({})
   pending=null
@@ -44,16 +45,8 @@ function sharingForm(r){
 }
 function shareForm(){
   if(room&&!room.id)return toast('正在加入，请稍候')
-  if(room?.id===project)return sharingForm(room)
-
-  if(room)return toast('请先结束「'+getProject(room.id).title+'」的协作')
-  openSheet('协作同步',help('通过自建服务跨网络共享，队员无需部署。')+
-    '<button type="button" class="manage" id="online">发起异地协作</button>'+
-    '<button type="button" class="manage" id="useCode">已有邀请码，加入协作</button>'+
-    (native?.startRoom?help('在同一 Wi-Fi 或热点下，也可以直接发起同网协作。'):''),
-    ()=>{sheet.close();if(native?.startRoom)lanForm();else startCloud()},null,native?.startRoom?'同网发起':'创建')
-  $('#online').onclick=()=>{sheet.close();startCloud()}
-  $('#useCode').onclick=()=>{sheet.close();joinForm()}
+  if(room?.id===project)return room.team?teamPanel(room):sharingForm(room)
+  modesForm()
 }
 function lanForm(){
   openSheet('同网协作',help('连接同一 Wi-Fi 或热点。队长点「发起」，队员在项目页点「用邀请码加入竞赛」。请仅与可信队员分享。')+
@@ -70,8 +63,9 @@ function lanForm(){
 function joinForm(){
   if(room)return toast('请先在团队页断开当前协作')
   openSheet('加入竞赛',input('title','','粘贴队长发来的邀请码','required maxlength="600" autocomplete="off"')+
-    help('支持异地和同网邀请码。重新加入会合并本机对同一竞赛的改动。只粘贴可信队员发来的邀请码。'),()=>{
+    field('我的昵称',input('joinNick','','新版团队必填','maxlength="24" autocomplete="off"'))+help('支持异地和同网邀请码。只粘贴可信队员发来的邀请码。'),()=>{
     const code=val('title')
+    if(code.startsWith('CF2|'))return busy(()=>joinTeam(code,val('joinNick')))
     if(code.startsWith('CF1|')){
       try{room=cloudRoom(code)}catch{return error('请检查异地邀请码与服务地址')}
       sheet.close();toast('正在加入竞赛');pollRoom(room);return
@@ -118,6 +112,7 @@ window.roomReply=(ticket,text)=>{
   pending=null
 }
 function send(r,request){
+  if(r.team)return teamExchange(r,request)
   if(r.cloud)return onlineExchange(r,request)
   return new Promise(resolve=>{
     const ticket=uid()
@@ -194,13 +189,18 @@ async function pollRoom(r){
         }
       }
     }
+    const mine=local&&me(local)
+    const assigned=mine&&result.tasks.filter(t=>!t.done&&t.owner===mine&&!local.tasks.some(x=>x.id===t.id&&x.owner===mine))
     if(first||!Exchange.same(local,result)||!Exchange.same(db.bases?.[remote.id],result))acceptSnapshot(result,true)
+    if(assigned?.length)toast(assigned.length===1?'新分配给你 · '+assigned[0].title:'有 '+assigned.length+' 项新任务分配给你')
+    r.denied=false
     r.choice=null;r.id=remote.id
-    if(!r.connected&&r.cloud){r.owner=localStorage.getItem(ownerKey(r));rememberRoom(r);r.connected=true}
+    if(!r.connected&&r.cloud&&!r.team){r.owner=await vaultGet(ownerKey(r));await rememberRoom(r);r.connected=true}
     if(first||r.joining){r.joining=false;go('project',r.id);changeSection('people');toast('已加入，请选择本机身份')}
     statusRoom(r,'已同步 '+clockText())
   }catch(err){
     if(room!==r)return
+    if(r.team&&err.status===403){r.denied=true;r.role='';r.users=[]}
     if(!r.id){stopSharing();toast(err.message)}
     else statusRoom(r,err.message+' · 将重试')
   }finally{r.working=false}

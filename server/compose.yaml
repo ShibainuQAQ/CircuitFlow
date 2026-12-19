@@ -4,6 +4,9 @@ services:
     restart: unless-stopped
     environment:
       CREATE_TOKEN: ${CREATE_TOKEN:?Set CREATE_TOKEN}
+      QUICK_CREATE: ${QUICK_CREATE:-0}
+      MAX_TEAMS: ${MAX_TEAMS:-50}
+      TRUST_PROXY: "1"
     volumes:
       - rooms:/data
   proxy:

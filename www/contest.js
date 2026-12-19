@@ -5,10 +5,10 @@ const template=[
   ['整机调试',['检查各路供电','逐个测试功能模块','完成软硬件联调','按赛题指标实测并记录','模拟现场演示']]
 ]
 let selectedTrack=''
-function prepareContest(item){
+function prepareContest(item,tasks=db.tasks){
   item.tracks=template.map(([title,titles])=>{
     const id=uid()
-    for(const text of titles)db.tasks.push({id:uid(),title:text,project:item.id,track:id,date:'',time:'',done:false})
+    for(const text of titles)tasks.push({id:uid(),title:text,project:item.id,track:id,date:'',time:'',done:false})
     return {id,title}
   })
 }

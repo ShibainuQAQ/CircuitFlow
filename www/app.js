@@ -191,6 +191,7 @@ function openSheet(title,body,submit,trash,saveLabel='保存'){
   sheet.querySelectorAll('[data-act]').forEach(b=>b.type='button')
   sheet.querySelector('form').onsubmit=e=>{e.preventDefault();submit(false)}
   sheet.showModal()
+  sheet.scrollTop=0
   $('#title')?.focus()
 }
 function error(msg){$('#error').textContent=msg}
@@ -235,6 +236,7 @@ function projectForm(id,contest=false){
     color=b.dataset.color;b.setAttribute('aria-pressed','true')
   })
   deleting=()=>{
+    if(id&&localStorage.getItem(teamKey(id)))return error('此项目保留团队连接。请在团队与权限中退出、结束团队或清理失效连接。')
     if(p?.tracks&&!confirm('删除本机项目和物料、队员、记录、链接？任务会保留在清单中。'))return
     if(room?.id===id)stopSharing()
     sheet.close()
@@ -337,7 +339,13 @@ function updateClock(){
   $('#clock span').textContent=value||'设置时间'
   $('[data-act=clearTime]').hidden=!value
 }
+const isBusy=()=>sheet.open&&sheet.querySelector('form')?.dataset.busy
+sheet.addEventListener('cancel',e=>{if(isBusy())e.preventDefault()})
+sheet.addEventListener('close',()=>{
+  if(!sheet.open)sheet.querySelectorAll('input[type=password],#invite,#joinNick,#title').forEach(x=>x.value='')
+})
 function back(){
+  if(isBusy())return true
   if(sheet.open)sheet.close()
   else if(view==='project'&&memberFilter&&section==='plan'){memberFilter='';changeSection('people')}
   else if(view==='project'&&section!=='plan')changeSection('plan')
@@ -353,6 +361,7 @@ window.openReminder=id=>{
   if(getTask(id)){go('all');taskForm(id)}
 }
 document.addEventListener('click',e=>{
+  if(isBusy())return
   if(e.target===sheet && e.clientY<sheet.getBoundingClientRect().top){sheet.close();return}
   const el=e.target.closest('[data-act]')
   if(!el)return

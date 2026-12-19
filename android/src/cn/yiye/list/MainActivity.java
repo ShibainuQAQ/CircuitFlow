@@ -17,6 +17,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private boolean ready;
     private String pendingId;
+    private ValueCallback<Uri[]> picker;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,13 +42,25 @@ public final class MainActivity extends Activity {
         config.setAllowContentAccess(false);
         config.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.addJavascriptInterface(new Bridge(),"Yiye");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> result,FileChooserParams params){
+                if(picker!=null)picker.onReceiveValue(null);
+                picker=result;
+                try{
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),15);
+                }catch(android.content.ActivityNotFoundException e){
+                    picker=null;result.onReceiveValue(null);notice("未找到文件选择器");
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req) {
                 String url=req.getUrl().toString();
                 if(!url.startsWith(ROOT)&&"https".equals(req.getUrl().getScheme())&&
-                    req.getUrl().getPath()!=null&&req.getUrl().getPath().matches("/v1/rooms(/[a-zA-Z0-9_-]{32})?"))return null;
+                    req.getUrl().getPath()!=null&&req.getUrl().getPath().matches("/(v1/rooms(/[a-zA-Z0-9_-]{32})?|v2/(status|teams(/[a-zA-Z0-9_-]{32}(/[a-z]+)?)?))"))return null;
                 if(url.startsWith(ROOT)){
                     String name=url.substring(ROOT.length());
                     if(name.matches("[a-z]+[.](js|html|css|svg|png|webmanifest)")){
@@ -98,6 +111,12 @@ public final class MainActivity extends Activity {
     private String exportBody;
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==15 && picker!=null){
+            Uri address=result==RESULT_OK && data!=null?data.getData():null;
+            picker.onReceiveValue(address!=null && "content".equals(address.getScheme())?new Uri[]{address}:null);
+            picker=null;
+            return;
+        }
         if(code!=14)return;
         final String contents=exportBody;
         exportBody=null;
@@ -108,7 +127,7 @@ public final class MainActivity extends Activity {
                 if(contents==null||out==null)throw new IOException();
                 out.write(contents.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }catch(Exception ex){notice("保存失败，请重试");return;}
-            notice("报销明细已保存");
+            notice("文件已保存");
         }).start();
     }
     private void notice(String text){
@@ -157,14 +176,21 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void copyInvite(String text){
             runOnUiThread(()->{
                 android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("CircuitFlow",text));
+                android.content.ClipData clip=android.content.ClipData.newPlainText("CircuitFlow",text);
+                PersistableBundle extras=new PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
+                clip.getDescription().setExtras(extras);
+                clipboard.setPrimaryClip(clip);
             });
         }
 
+        @JavascriptInterface public String vault(String name,String value,boolean encrypt){
+            return Vault.protect(name,value,encrypt);
+        }
         @JavascriptInterface public void exportCsv(String file,String data){
             runOnUiThread(()->{
                 Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("text/csv").putExtra(Intent.EXTRA_TITLE,file);
+                    .setType(file.endsWith(".csv")?"text/csv":"application/json").putExtra(Intent.EXTRA_TITLE,file);
                 exportBody=data;
                 try{startActivityForResult(save,14);}
                 catch(android.content.ActivityNotFoundException e){exportBody=null;notice("未找到文件选择器");}

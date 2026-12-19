@@ -2,7 +2,7 @@
 const sessionKey='circuitflow-online-v1'
 const ownerKey=r=>'cf-owner-'+r.origin+'-'+r.remoteId
 function serverOrigin(value){
-  const u=new URL(value)
+  let u;try{u=new URL(value)}catch{throw Error('请填写完整的 HTTPS 服务地址')}
   if((u.protocol!=='https:'&&(window.Yiye||u.protocol!=='http:'||u.hostname!=='127.0.0.1'))||
     u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('请填写 HTTPS 服务根地址')
   return u.origin
@@ -24,10 +24,11 @@ async function seal(data,secret){
   bytes.set(iv);bytes.set(new Uint8Array(encrypted),12)
   return encodeBytes(bytes)
 }
-async function unseal(box,secret){
+async function unseal(box,secret,raw=false){
   const bytes=decodeBytes(box)
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await aes(secret),bytes.slice(12))
-  return Exchange.clean(JSON.parse(new TextDecoder().decode(plain)))
+  const decoded=JSON.parse(new TextDecoder().decode(plain))
+  return raw?decoded:Exchange.clean(decoded)
 }
 async function requestServer(origin,id,token,method,box,headers={}){
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000)
@@ -53,12 +54,15 @@ function cloudRoom(code){
   if(!m)throw Error('邀请码不完整')
   return {code,cloud:true,origin:serverOrigin(m[1]),remoteId:m[2],access:m[3],secret:m[4],message:'正在连接'}
 }
-function rememberRoom(r){
-  localStorage.setItem(sessionKey,JSON.stringify({code:r.code,id:r.id,owner:r.owner}))
+async function rememberRoom(r){
+  await vaultPut(sessionKey,JSON.stringify({code:r.code,id:r.id,owner:r.owner}))
 }
-function resumeCloud(){
+async function resumeCloud(){
   try{
-    const stored=JSON.parse(localStorage.getItem(sessionKey))
+    for(const name of Object.keys(localStorage))if(name.startsWith('cf-owner-'))await vaultGet(name)
+    const stored=JSON.parse(await vaultGet(sessionKey))
+    if(localStorage.getItem('cf-active'))return await reconnect(localStorage.getItem('cf-active'))
+    if(room)return
     if(!stored||!getProject(stored.id))return
     room={...cloudRoom(stored.code),id:stored.id,owner:stored.owner}
     pollRoom(room)
@@ -98,7 +102,7 @@ function startCloud(){
         if(!btn.isConnected||!sheet.open)return
         r.owner=res.owner;r.id=p.id;r.message='已同步 '+clockText()
         acceptSnapshot(data,true)
-        localStorage.setItem(ownerKey(r),r.owner);rememberRoom(r);room=r
+        await vaultPut(ownerKey(r),r.owner);await rememberRoom(r);room=r
         sheet.close();renderContent();sharingForm(r)
       }catch(e){error(e instanceof TypeError?'请检查 HTTPS 服务地址':e.message)}
       finally{btn.disabled=false;btn.textContent='创建'}

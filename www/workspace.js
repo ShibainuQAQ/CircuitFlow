@@ -19,7 +19,7 @@ function workspace(p,tasks){
   if(memberFilter&&!person(p,memberFilter))memberFilter=''
   const tabs=Object.entries(sections).map(([id,name])=>`<button data-act="section" data-id="${id}" ${section===id?'aria-current="page"':''}>${name}</button>`).join('')
   let html=`<div class="sections">${tabs}</div>`
-  if(room?.id===p.id)html+=`<button class="room" data-act="share">${room.host?'共享中':room.cloud?'异地协作':'同网协作'} · <span id="roomStatus">${esc(roomStatus(p.id))}</span>${icon('right',14)}</button>`
+  if(room?.id===p.id)html+=`<button class="room" data-act="share">${room.host?'共享中':room.team?'团队同步':room.cloud?'异地协作':'同网协作'} · <span id="roomStatus">${esc(roomStatus(p.id))}</span>${icon('right',14)}</button>`
   switch(section){
     case 'plan':return html+contestPage(p,tasks)
     case 'bills':return html+bills(p)

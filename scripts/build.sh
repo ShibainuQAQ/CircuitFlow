@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 scripts/pack.py
 if [ -x "$PWD/.tools/java/Contents/Home/bin/javac" ]; then export JAVA_HOME="$PWD/.tools/java/Contents/Home"; fi
 export PATH="${JAVA_HOME:-/usr}/bin:$PATH"
 sdk="${ANDROID_HOME:-$PWD/.tools/sdk}"

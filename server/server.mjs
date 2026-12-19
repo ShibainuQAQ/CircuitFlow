@@ -1,3 +1,4 @@
+import {teams} from "./teams.mjs"
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,6 +15,7 @@ function write(file,obj){
   fs.writeFileSync(tmp,JSON.stringify(obj),{mode:0o600})
   fs.renameSync(tmp,file)
 }
+const handleTeams=teams(DATA_DIR,CREATE_TOKEN,write)
 const server=http.createServer(async(req,res)=>{
   const reply=(status,obj={})=>{
     res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'})
@@ -30,6 +32,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method==='OPTIONS')return reply(204)
     if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true})
+    if(req.url.startsWith("/v2/"))return await handleTeams(req,reply)
     const match=/^\/v1\/rooms(?:\/([\w-]{32}))?$/.exec(req.url)
     if(!match)return reply(404)
     const auth=/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1]
