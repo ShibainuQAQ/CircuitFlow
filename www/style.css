@@ -486,3 +486,46 @@ fieldset input{appearance:auto;accent-color:var(--green);width:18px;height:18px;
   #sheet .teamUser button{font-size:13px}
   #sheet .field input{min-width:0;max-width:60%}
 }
+
+.inviteQr{
+  margin:12px 0 16px;
+  text-align:center;
+}
+
+.inviteQr svg,
+.inviteQr img{
+  display:inline-block;
+  width:auto;
+  max-width:min(100%,256px);
+  height:auto;
+  background:#fff;
+}
+
+.inviteQr img{
+  image-rendering:pixelated;
+}
+
+.inviteView label{
+  display:block;
+  margin:0 0 6px;
+  font-weight:600;
+}
+
+.inviteView textarea{
+  box-sizing:border-box;
+  width:100%;
+  min-height:88px;
+  resize:vertical;
+  font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+#camera{width:100%;max-height:32vh;object-fit:cover;background:#111}
+#sourceName{font-size:14px;overflow-wrap:anywhere;color:var(--green)}
+#sheet .inviteQr svg{width:min(100%,256px);height:auto}
+#sheet .inviteView #invite{font-size:12px;min-height:74px}
+
+.mode-choice-state{white-space:nowrap;flex:none}
+.mode-choice[data-id=quick][aria-pressed=false] .mode-choice-state{color:var(--green);font-weight:600}
+.mode-choice[aria-pressed=true] .mode-choice-state{color:var(--fog)}

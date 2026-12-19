@@ -15,6 +15,15 @@ import org.json.*;
 public final class MainActivity extends Activity {
     private static final String ROOT="https://yiye.invalid/";
     private WebView web;
+    private PermissionRequest videoRequest;
+    private void grantCamera(){
+        PermissionRequest pending=videoRequest;
+        videoRequest=null;
+        if(pending==null)return;
+        if(checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
+            pending.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        else pending.deny();
+    }
     private boolean ready;
     private String pendingId;
     private ValueCallback<Uri[]> picker;
@@ -43,6 +52,20 @@ public final class MainActivity extends Activity {
         config.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.addJavascriptInterface(new Bridge(),"Yiye");
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public void onPermissionRequest(PermissionRequest request){
+                String[] resources=request.getResources();
+                Uri origin=request.getOrigin();
+                if(!"https".equals(origin.getScheme())||!"yiye.invalid".equals(origin.getAuthority())||resources.length!=1||
+                    !PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resources[0])||videoRequest!=null){
+                    request.deny();return;
+                }
+                videoRequest=request;
+                if(checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)grantCamera();
+                else requestPermissions(new String[]{android.Manifest.permission.CAMERA},16);
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request){
+                if(videoRequest==request)videoRequest=null;
+            }
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> result,FileChooserParams params){
                 if(picker!=null)picker.onReceiveValue(null);
                 picker=result;
@@ -100,6 +123,7 @@ public final class MainActivity extends Activity {
     private void refresh(){if(ready)web.evaluateJavascript("window.statusChanged()",null);}
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
         super.onRequestPermissionsResult(code,names,grants);
+        if(code==16)grantCamera();
         refresh();
     }
     @Override public void onBackPressed(){

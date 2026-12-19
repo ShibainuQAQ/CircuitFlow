@@ -15,7 +15,7 @@ tmp=$(mktemp -d "$PWD/build/apk.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{gen,classes,dex}
 "$bt/aapt2" compile --dir android/res -o "$tmp/res.zip"
-"$bt/aapt2" link -I "$jar" --manifest android/AndroidManifest.xml -A www --java "$tmp/gen" -o "$tmp/base.apk" "$tmp/res.zip"
+"$bt/aapt2" link -I "$jar" --manifest android/AndroidManifest.xml -A www -A licenses --java "$tmp/gen" -o "$tmp/base.apk" "$tmp/res.zip"
 javac -encoding UTF-8 --release 8 -classpath "$jar" -d "$tmp/classes" android/src/cn/yiye/list/*.java "$tmp/gen/cn/yiye/list/R.java"
 "$bt/d8" --release --min-api 26 --lib "$jar" --output "$tmp/dex" "$tmp/classes/cn/yiye/list/"*.class
 (cd "$tmp/dex" && zip -q "$tmp/base.apk" classes.dex)

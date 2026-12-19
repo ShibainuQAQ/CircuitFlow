@@ -63,7 +63,10 @@ function lanForm(){
 function joinForm(){
   if(room)return toast('请先在团队页断开当前协作')
   openSheet('加入竞赛',input('title','','粘贴队长发来的邀请码','required maxlength="600" autocomplete="off"')+
+    bar(tool('scan','扫码加入'),tool('pickPhoto','从图片识别'))+
+    '<input hidden id="photo" type="file" accept="image/*"><video hidden muted playsinline id="camera"></video><p id="sourceName"></p>'+
     field('我的昵称',input('joinNick','','新版团队必填','maxlength="24" autocomplete="off"'))+help('支持异地和同网邀请码。只粘贴可信队员发来的邀请码。'),()=>{
+    stopScan();$('#camera').hidden=true
     const code=val('title')
     if(code.startsWith('CF2|'))return busy(()=>joinTeam(code,val('joinNick')))
     if(code.startsWith('CF1|')){
@@ -75,6 +78,7 @@ function joinForm(){
     const r={code,message:'正在连接',host:false}
     room=r;sheet.close();toast('正在连接队长的手机');pollRoom(r)
   },null,'加入')
+  $('#title').oninput=updateSource;$('#photo').onchange=e=>readPhoto(e.target)
 }
 function clockText(){return new Date().toTimeString().slice(0,8)}
 function acceptSnapshot(data,guest){
@@ -150,7 +154,10 @@ function conflictForm(r,conflicts,remote){
 async function pollRoom(r){
   if(!r||r!==room||r.host||r.working||r.paused||sheet.open||document.hidden||undo)return
   r.working=true
+  const previousRev=r.rev
+  r.due=Date.now()+6000
   try{
+    if(r.team&&!navigator.onLine)throw Error('当前离线')
     const reply=await send(r,{})
     if(room!==r)return
     const first=!r.id
@@ -193,16 +200,29 @@ async function pollRoom(r){
     const assigned=mine&&result.tasks.filter(t=>!t.done&&t.owner===mine&&!local.tasks.some(x=>x.id===t.id&&x.owner===mine))
     if(first||!Exchange.same(local,result)||!Exchange.same(db.bases?.[remote.id],result))acceptSnapshot(result,true)
     if(assigned?.length)toast(assigned.length===1?'新分配给你 · '+assigned[0].title:'有 '+assigned.length+' 项新任务分配给你')
-    r.denied=false
+    r.denied=false;r.backoff=false
     r.choice=null;r.id=remote.id
     if(!r.connected&&r.cloud&&!r.team){r.owner=await vaultGet(ownerKey(r));await rememberRoom(r);r.connected=true}
     if(first||r.joining){r.joining=false;go('project',r.id);changeSection('people');toast('已加入，请选择本机身份')}
+    if(r.team){
+      r.delay=previousRev!==r.rev?6000:Math.min(60000,(r.delay||6000)*2)
+      r.due=Date.now()+r.delay
+    }
     statusRoom(r,'已同步 '+clockText())
   }catch(err){
     if(room!==r)return
     if(r.team&&err.status===403){r.denied=true;r.role='';r.users=[]}
     if(!r.id){stopSharing();toast(err.message)}
-    else statusRoom(r,err.message+' · 将重试')
+    else{
+      if(r.team){
+        r.backoff=true
+        r.delay=Math.min(300000,Math.max([429,503].includes(err.status)?60000:12000,(r.delay||6000)*2))
+        r.due=Date.now()+r.delay
+      }
+      statusRoom(r,r.denied?'访问已撤销 · 保留本机副本':err.message+' · 本机待同步')
+    }
   }finally{r.working=false}
 }
-setInterval(()=>pollRoom(room),6000)
+setInterval(()=>{if(room&&!room.denied&&Date.now()>=(room.due||0))pollRoom(room)},1000)
+window.addEventListener('online',()=>pollRoom(room))
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room?.team&&!room.denied)pollRoom(room)})

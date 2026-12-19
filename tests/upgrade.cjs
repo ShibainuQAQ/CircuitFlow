@@ -12,17 +12,20 @@ const token=require('node:crypto').randomBytes(32).toString('hex')
  const base='http://127.0.0.1:'+String(output).trim().split(' ').pop()
  browser=await chromium.launch({channel:'chrome'})
  const errors=[]
- async function open(){
+ const migration=process.env.CF_OLD_ASSETS
+ const profile=dir+'/ui'
+ if(migration)fs.cpSync(migration,profile,{recursive:true})
+ async function open(old=false){
    const p=await browser.newPage({viewport:{width:375,height:810},isMobile:true})
    p.on('pageerror',e=>console.error(e) || errors.push(String(e)))
    p.setDefaultTimeout(4500)
-   await p.goto('file://'+process.cwd()+'/www/index.html')
+   await p.goto('file://'+(old?profile:process.cwd()+'/www')+'/index.html')
    await p.check('#hideWelcome')
    await p.click('#enterApp')
    await p.click('[data-id=projects]')
    return p
  }
- const a=await open(),b=await open(),c=await open()
+ const a=await open(),b=await open(!!migration),c=await open()
  const click=(p,act)=>p.click('[data-act="'+act+'"]')
  const save=p=>p.click('.primary')
  const sync=p=>p.evaluate(()=>pollRoom(room))
@@ -81,7 +84,15 @@ const token=require('node:crypto').randomBytes(32).toString('hex')
  await b.context().setOffline(true);await change(b,1,'驱动');await sync(b)
  assert.doesNotMatch(await b.evaluate(()=>room.message),/^已同步/)
  await change(a,0,'板卡');await sync(a)
+ if(migration){
+   assert.ok(await b.evaluate(()=>typeof startScan==='undefined'))
+   fs.cpSync('www',profile,{recursive:true,force:true})
+ }
  await b.context().setOffline(false);await b.reload();await b.waitForFunction(()=>room?.message.startsWith('已同步'))
+ if(migration){
+   assert.ok(await b.evaluate(()=>typeof startScan==='function'&&room.role==='admin'&&!!me(getProject(room.id))))
+   console.log('PASS 原 APK 资源升级，身份、权限及离线任务恢复')
+ }
  await sync(c);assert.equal(await title(c,1),'驱动');assert.equal(await title(c,0),'板卡')
  await sync(a);await change(a,2,'方案一');await change(c,2,'方案二')
  await sync(a);await sync(c);await c.check('input[value=mine]');await save(c)

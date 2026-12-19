@@ -1,8 +1,8 @@
 # CircuitFlow · 一页清单
 
-给电类竞赛队伍用的 Android 项目清单。跟踪 PCB、代码与整机调试进度，分配任务，记录实验结果，赛后按垫付人核对报销。支持单机使用、同网协作和自托管异地同步。
+给电类竞赛队伍用的 Android 项目清单。跟踪 PCB、代码与整机调试进度，分配任务，记录实验结果，赛后按垫付人核对报销。支持离线清单、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.2.0](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.0](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -41,21 +41,23 @@
 
 ## 三种使用方式
 
-从「项目 → 协作与备份」进入。无需注册账号。本版没有预置公共服务器，异地协作需学校或队长提供一次可访问的服务。[版本说明](CHANGELOG.md) · [安装、费用和安全说明](server/README.md)
+从「项目 → 协作与备份」进入。无需注册账号。新版默认连接 [Cloudflare 公共同步服务](https://circuitflow-sync.shibainuqaq.workers.dev/v2/status)，无需填写地址或管理口令。**发布测试中本机直连超时，使用已有系统代理后连通。** 暂不保证各地校园网可用。详见[网络、免费额度和一键部署](cloudflare/README.md)。[版本说明](CHANGELOG.md) · [安装、费用和安全说明](server/README.md)
 
 | 使用方式 | 第一次使用 | 之后 |
 | --- | --- | --- |
 | 本地模式 | 直接记录项目，可离线使用 | 在本机备份中用密码导出 JSON 或导入恢复。连接同一 Wi-Fi 或热点后，选择竞赛即可发起同网协作 |
-| 快捷协作 | 队长填团队服务地址，新建或选择竞赛。服务限制创建时需口令 | 队长或管理员生成一次性邀请码，队员在「项目 → 用邀请码加入竞赛」粘贴并填昵称。队员不必填地址 |
-| 自主部署 | 有专用云主机的队长使用安装向导，将命令粘贴到云控制台 | 测试连接，查看版本和容量，创建团队。开放创建的服务可设为快捷协作地址 |
+| 快捷协作 | 队长新建或选择竞赛，填写昵称，点「创建」 | 队长或管理员生成一次性邀请码，队员在「项目 → 用邀请码加入竞赛」扫码、选图或粘贴，再填昵称 |
+| 自主部署 | 用自己的 Cloudflare 免费额度一键部署，或使用原有云主机安装向导 | 测试连接，查看版本和容量，创建团队。开放创建的服务可设为快捷协作地址 |
 
-同网协作时请保持应用在前台，路由器需允许设备间通信。每台设备同时连接一个竞赛，前台约每 6 秒检查更新，编辑或等待撤销时延后。不同任务可合并，同一项冲突由你逐项选择。点「团队 → 协作同步」管理权限、备份或暂停，暂停后在「协作与备份」继续同步。
+同网协作时请保持应用在前台，路由器需允许设备间通信。每台设备同时连接一个竞赛，新版团队前台按活跃度每 6 至 60 秒检查更新，编辑或等待撤销时延后。不同任务可合并，同一项冲突由你逐项选择。点「团队 → 协作同步」管理权限、备份或暂停，暂停后在「协作与备份」继续同步。
 
 新版异地邀请码 24 小时内限一台设备使用。请私发，勿发到公开群或仓库。队长可任免管理员，管理员可邀请、移除普通成员及备份。所有成员都能编辑整个竞赛。本机身份只用于分工、署名和提醒。已同步的定时提醒由手机本地触发。应用关闭时不会接收新分配的任务推送。
 
-<img src="previews/modes.png" alt="协作与备份" width="36%"> <img src="previews/permissions.png" alt="设备与角色管理" width="36%">
+<img src="previews/modes.png" alt="协作与备份" width="31%"> <img src="previews/create.png" alt="创建团队" width="31%"> <img src="previews/permissions.png" alt="设备与角色管理" width="31%">
 
 [日程截图](previews/day.png) · [添加任务](previews/add.png) · [记录页](previews/journal.png)
+
+扫码仅在主动使用时申请相机权限，图像在本机识别，不上传第三方。拒绝权限仍可从图片识别或粘贴。旧版自定义服务地址与在用团队保留，在建队高级设置可切回公共服务。
 
 ## 安装与日常使用
 
@@ -76,6 +78,8 @@
 | --- | --- |
 | [www](www/) | 清单、竞赛模板、日期和提醒逻辑 |
 | [android](android/) | WebView 宿主、通知渠道、闹钟调度和开机恢复 |
+| [cloudflare](cloudflare/) | Worker、D1 迁移、网络与免费额度说明 |
+| [licenses](licenses/) | 二维码组件 qrcode-generator 1.4.4 与 jsQR 1.4.0 许可 |
 | [server](server/) | 自托管同步服务、Docker Compose 和部署说明 |
 | [scripts](scripts/) | 应用与仪器测试 APK 的构建脚本 |
 | [tests](tests/) | 核心逻辑、浏览器交互和 Android 仪器测试 |
@@ -106,9 +110,11 @@ node tests/contest.cjs
 node tests/team.cjs
 node tests/online.cjs
 node tests/upgrade.cjs
+# 可选，在临时目录解压 1.2.0 APK 后验证旧版会话与离线编辑
+# CF_OLD_ASSETS=/path/to/unpacked/assets node tests/upgrade.cjs
 ```
 
-新版使用三个独立浏览器客户端连接实际本机 Node.js 服务，旧版协议另有双客户端回归测试。同网传输可在有局域网地址的机器上运行以下检查。
+[Worker 测试与部署](cloudflare/README.md)使用独立的 Wrangler 本地 D1，也可显式指定线上实例。Node.js 接口测试使用三个独立浏览器客户端连接实际本机 Node.js 服务，旧版协议另有双客户端回归测试。同网传输可在有局域网地址的机器上运行以下检查。
 
 ```sh
 mkdir -p build/room

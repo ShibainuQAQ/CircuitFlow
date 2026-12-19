@@ -36,11 +36,11 @@ async function api(r,action='',method='GET',data,headers={}){
     const res=await fetch(serverOrigin(r.origin)+path,{method,headers:h,body:data?JSON.stringify(data):undefined,
       credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal})
     if(res.status===409&&method==='PUT')return {wait:true}
-    const msg={400:'请检查昵称和项目内容',401:'该服务需要有效的创建口令',403:'邀请已失效或当前设备无权限',404:'未找到新版服务，请检查地址或更新',409:'远端已有更新，请同步后再试',413:'数据太大，请先备份',429:'操作次数或待用邀请过多，请稍后再试',507:'团队数量或人数已达上限'}
+    const msg={400:'请检查昵称和项目内容',401:'该服务需要有效的创建口令',403:'邀请已失效或当前设备无权限',404:'未找到新版服务，请检查地址或更新',409:'远端已有更新，请同步后再试',413:'数据太大，请先备份',429:'操作次数或待用邀请过多，请稍后再试',503:'服务暂不可用或额度已用完',507:'团队容量已满，请联系队长或换用自建服务'}
     if(!res.ok)throw Object.assign(Error(msg[res.status]||'服务暂时不可用'),{status:res.status})
     return await res.json()
   }catch(e){
-    if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw Error('连接失败，请检查网络及服务地址')
+    if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw Error(navigator.onLine?'连接失败，请检查网络或换用自建服务':'当前离线')
     throw e
   }finally{clearTimeout(timer)}
 }
@@ -103,11 +103,11 @@ function createTeam(mode){
   openSheet(mode==='quick'?'创建团队':'自建团队',
     field('共享项目',choose)+field('竞赛名称',input('newName','','例如 智能小车','maxlength="40"'))+
     field('我的昵称',input('nick','','队员看到的名字','required maxlength="24" autocomplete="off"'))+
-    (server?help('服务 · '+esc(server)):'')+
-    '<details '+(!server||mode==='self'?'open':'')+'><summary>服务设置</summary>'+
+    (server===PUBLIC_SERVICE?help('使用公共服务，队友无需注册。项目正文在本机加密，昵称和权限对服务可见。'):server?help('自定义服务 · '+esc(server)):'')+
+    '<details '+(!server||mode==='self'?'open':'')+'><summary>高级设置</summary>'+
     field('服务地址',input('endpoint',server,'https://…','type="url" autocomplete="off"'))+
     field('创建口令',input('createToken','','服务要求时填写','type="password" autocomplete="off"'))+
-    help('创建口令仅用于本次请求。项目内容在设备加密，服务可见设备昵称与角色。')+'</details>'+
+    (mode==='quick'?actions([['useDefault','使用默认公共服务']]):'')+help('仅自建服务需要创建口令，口令不保存。')+'</details>'+
     (!server?help('尚未配置默认服务。请向队长获取地址，或在「自主部署」里安装。'):''),
     ()=>busy(async()=>{
       const nick=val('nick'),target=val('target'),title=val('newName')
@@ -123,6 +123,7 @@ function createTeam(mode){
         data=Exchange.clean({...p,tasks})
       }
       const secret=encodeBytes(crypto.getRandomValues(new Uint8Array(32)))
+      if(origin===PUBLIC_SERVICE&&val('createToken'))throw Error('公共服务不需要创建口令，请清空口令')
       const res=await api({origin,access:val('createToken')},'','POST',{name:nick,box:await seal(data,secret)})
       localStorage.setItem('cf-'+mode,origin)
       await activateTeam({origin,mode,secret,remoteId:res.id},data,res,nick,true)
@@ -186,8 +187,7 @@ function manage(action,id){
     if(action==='inviteUser'){
       const res=await run('invite')
       const code=['CF2',r.origin,r.remoteId,res.invite,r.secret].join('|')
-      infoSheet('邀请队员',help('24 小时内可用一次。请私发给队员，勿公开。对方在「项目 → 用邀请码加入竞赛」粘贴。')+
-        '<textarea id="invite" readonly>'+esc(code)+'</textarea>'+actions([['copyText','复制邀请码']]))
+      infoSheet('邀请队员',inviteView(code))
       return
     }
     if(action==='deleteTeam'){

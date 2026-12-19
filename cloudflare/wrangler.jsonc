@@ -1,0 +1,9 @@
+{
+ "name":"circuitflow-sync",
+ "main":"worker.mjs",
+ "compatibility_date":"2025-06-01",
+ "rules":[{"type":"Text","globs":["**/*.sql"],"fallthrough":true}],
+ "workers_dev":true,
+ "observability":{"enabled":false},
+ "d1_databases":[{"binding":"DB","database_name":"circuitflow-db","migrations_dir":"migrations"}]
+}

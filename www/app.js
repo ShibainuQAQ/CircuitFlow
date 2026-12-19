@@ -56,7 +56,15 @@ function commit(change,message,request=false){
   const prev=JSON.parse(JSON.stringify(db))
   change()
   recordChanges(prev)
-  if(room?.id&&!room.host&&getProject(room.id)&&!Exchange.same(getProject(room.id),prev.projects.find(p=>p.id===room.id)))room.message='本机已保存，待同步'
+  if(room?.id&&!room.host&&getProject(room.id)){
+    const inTeam=t=>t.project===room.id
+    if(!Exchange.same(getProject(room.id),prev.projects.find(p=>p.id===room.id))||
+       !Exchange.same(db.tasks.filter(inTeam),prev.tasks.filter(inTeam))){
+      room.message='本机已保存，待同步'
+      if(!room.backoff)room.due=Date.now()+1200
+      room.delay=6000
+    }
+  }
   if(!save(prev,request))return false
   render()
   if(message)toast(message,()=>{

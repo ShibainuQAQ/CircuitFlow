@@ -17,3 +17,6 @@ node_modules/
 
 /server/data/
 /data/
+cloudflare/.wrangler/
+cloudflare/.dev.vars*
+cloudflare/local.jsonc

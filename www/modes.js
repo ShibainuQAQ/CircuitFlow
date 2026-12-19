@@ -3,7 +3,6 @@ function modeChoices(active, ready = {}) {
   const r = ready && typeof ready === 'object' ? ready : {}
   const current = ['local', 'quick', 'self'].includes(active) ? active : 'local'
   const sameNetwork = r.sameNetwork === true
-  const quickConfigured = r.quickConfigured === true
   const selfConfigured = r.selfConfigured === true
 
   const modes = [
@@ -18,12 +17,8 @@ function modeChoices(active, ready = {}) {
     {
       id: 'quick',
       title: '快捷协作',
-      description: quickConfigured
-        ? '使用已配置的团队服务，可修改服务地址'
-        : '首次填写团队服务地址，之后直接创建',
-      state: current === 'quick'
-        ? (quickConfigured ? '当前' : '当前 · 待配置')
-        : (quickConfigured ? '已配置' : '待配置')
+      description: '创建竞赛，邀请队友一起更新进度',
+      state: current === 'quick' ? '当前' : '建队'
     },
     {
       id: 'self',
@@ -41,7 +36,7 @@ function modeChoices(active, ready = {}) {
     {
       id: 'join',
       title: '用邀请加入',
-      description: '支持同网或异地邀请码',
+      description: '扫码、选取图片或粘贴邀请码',
       state: '加入'
     },
     {
@@ -80,13 +75,14 @@ function modeChoices(active, ready = {}) {
     <p class="mode-note">切换模式会保留本机数据。</p>
   </div>`
 }
-const quickOrigin=()=>localStorage.getItem('cf-quick')||''
+const PUBLIC_SERVICE='https://circuitflow-sync.shibainuqaq.workers.dev'
+const quickOrigin=()=>localStorage.getItem('cf-quick')||PUBLIC_SERVICE
 const selfOrigin=()=>localStorage.getItem('cf-self')||''
 function modesForm(){
   const saved=db.projects.filter(p=>localStorage.getItem(teamKey(p.id)))
   const menu=room?[['activeRoom','管理当前协作']]:saved.map(p=>['resumeTeam','继续同步 · '+esc(p.title),p.id])
   infoSheet('协作与备份',actions(menu)+modeChoices(room?.mode||(room?.cloud?'self':'local'),{
-    sameNetwork:!!native?.startRoom,quickConfigured:!!quickOrigin()||room?.mode==='quick',selfConfigured:!!selfOrigin()
+    sameNetwork:!!native?.startRoom,selfConfigured:!!selfOrigin()
   }))
 }
 function localForm(){
@@ -102,11 +98,12 @@ function localForm(){
 }
 function selfForm(){
   openSheet('自主部署',field('服务地址',input('endpoint',selfOrigin(),'https://…','type="url" autocomplete="off"'))+
-    actions([['setup','首次安装或更新服务'],['selfCreate','在此服务创建团队']])+
+    actions([['deployCloud','用自己的 Cloudflare 免费额度部署'],['setup','安装或更新云主机服务'],['selfCreate','在此服务创建团队']])+
     '<details><summary>高级设置</summary>'+field('检查容量',input('createToken','','可选，填写创建口令','type="password" autocomplete="off"'))+
     '<button type="button" class="manage" id="online">发起旧版共享</button></details>'+
     '<p class="formNote" id="result" role="status"></p>',()=>busy(async()=>{
       const origin=serverOrigin(val('endpoint')),access=val('createToken')
+      if(origin===PUBLIC_SERVICE&&access)throw Error('公共服务无需口令，请清空高级设置中的口令')
       $('#useQuick').hidden=true;$('#result').textContent='正在检查…'
       let res
       try{res=await api({origin,access},'status')}finally{$('#createToken').value='';$('#result').textContent=''}
@@ -138,6 +135,12 @@ function setup(){
 }
 Object.assign(moreActions,{
   modes:modesForm,
+  deployCloud:()=>{
+    const url='https://deploy.workers.cloudflare.com/?url=https://github.com/ShibainuQAQ/CircuitFlow/tree/main/cloudflare'
+    if(native?.openLink)native.openLink(url)
+    else window.open(url,'_blank','noopener,noreferrer')
+  },
+  useDefault:()=>{$('#endpoint').value=PUBLIC_SERVICE;$('#createToken').value=''},
   activeRoom:()=>room.team?teamPanel(room):sharingForm(room),
   resumeTeam:id=>busy(async()=>{sheet.close();await reconnect(id);go('project',id);changeSection('people')}),
   newContest:()=>{sheet.close();projectForm('',true)},
