@@ -3,7 +3,7 @@
 // Each guest retains its last shared snapshot for a three-way merge on reconnect.
 let room=null, pending=null
 function joinButton(){
-  return bar(tool('join','用邀请码加入竞赛'),tool('modes','协作与备份'))
+  return bar(tool('join','用邀请码加入项目'),tool('modes','协作与备份'))
 }
 function snapshot(id){
   const p=getProject(id)
@@ -28,7 +28,7 @@ function stopSharing(){
 }
 function sharingForm(r){
   const p=getProject(r.id)
-  const contents=r.cloud||r.host?(r.cloud?help('持码者可查看和编辑本竞赛。仅发给可信队员。前台每 6 秒检查更新，退出应用后下次打开继续同步。'):'<p>请用可信渠道把邀请码发给队员。持码者能查看和修改本竞赛，包括物料及链接。保持本机应用在前台，结束共享后此码失效。</p>')+
+  const contents=r.cloud||r.host?(r.cloud?help('持码者可查看和编辑本项目。仅发给可信队员。前台每 6 秒检查更新，退出应用后下次打开继续同步。'):'<p>请用可信渠道把邀请码发给队员。持码者能查看和修改本项目，包括物料及链接。保持本机应用在前台，结束共享后此码失效。</p>')+
     '<textarea readonly id="invite" rows="2" aria-label="邀请码">'+esc(r.code)+'</textarea><button type="button" class="manage" id="copyCode">复制邀请码</button>':
     help('同一网络下，应用在前台时定期同步。离开后保留本机副本，可用新邀请码重新加入。')
   openSheet(r.host?'正在共享':'协作同步',help(esc(p.title))+contents+
@@ -49,8 +49,8 @@ function shareForm(){
   modesForm()
 }
 function lanForm(){
-  openSheet('同网协作',help('连接同一 Wi-Fi 或热点。队长点「发起」，队员在项目页点「用邀请码加入竞赛」。请仅与可信队员分享。')+
-    help('只共享本竞赛的任务、队员、物料、链接和记录。队员可查看与编辑。保持应用在前台以接收更新。')+
+  openSheet('同网协作',help('连接同一 Wi-Fi 或热点。队长点「发起」，队员在项目页点「用邀请码加入项目」。请仅与可信队员分享。')+
+    help('只共享本项目的任务、队员、物料、链接和记录。队员可查看与编辑。保持应用在前台以接收更新。')+
     '<button type="button" class="manage" id="useCode">已有邀请码，加入协作</button>',()=>{
     try{snapshot(project)}catch{return error('数据超出共享限制')}
     const code=native.startRoom()
@@ -62,7 +62,7 @@ function lanForm(){
 }
 function joinForm(){
   if(room)return toast('请先在团队页断开当前协作')
-  openSheet('加入竞赛',input('title','','粘贴队长发来的邀请码','required maxlength="600" autocomplete="off"')+
+  openSheet('加入项目',input('title','','粘贴队长发来的邀请码','required maxlength="600" autocomplete="off"')+
     bar(tool('scan','扫码加入'),tool('pickPhoto','从相册选择'))+
     '<input hidden id="photo" type="file" accept="image/*"><video hidden muted playsinline id="camera"></video><p id="sourceName"></p>'+
     field('我的昵称',input('joinNick','','新版团队必填','maxlength="24" autocomplete="off"'))+help('支持异地和同网邀请码。只粘贴可信队员发来的邀请码。'),()=>{
@@ -71,7 +71,7 @@ function joinForm(){
     if(code.startsWith('CF2|'))return busy(()=>joinTeam(code,val('joinNick')))
     if(code.startsWith('CF1|')){
       try{room=cloudRoom(code)}catch{return error('请检查异地邀请码与服务地址')}
-      sheet.close();toast('正在加入竞赛');pollRoom(room);return
+      sheet.close();toast('正在加入项目');pollRoom(room);return
     }
     if(!native?.exchange)return error('同网协作请在安卓应用中使用')
     if(!/^\d{1,3}(\.\d{1,3}){3}:\d{4,5}\/[a-zA-Z0-9_-]{22}$/.test(code))return error('邀请码格式不正确')
@@ -163,13 +163,13 @@ async function pollRoom(r){
     const first=!r.id
     if(!reply.data)throw Error(reply.wait?'队长暂时不在线':'连接失败，请检查邀请码和网络')
     const remote=Exchange.clean(reply.data)
-    if(!first&&remote.id!==r.id)throw Error('共享的竞赛已改变')
+    if(!first&&remote.id!==r.id)throw Error('共享的项目已改变')
     if(sheet.open||undo){if(first)throw Error('请在关闭编辑后重新加入');return}
     const local=snapshot(remote.id)
     let result=remote
     if(local&&!Exchange.same(local,remote)){
       const base=db.bases?.[remote.id]
-      if(!base)throw Error('本机有同名编号的原始竞赛，请由本机发起共享')
+      if(!base)throw Error('本机有同名编号的原始项目，请由本机发起共享')
       const choice=Exchange.same(remote,r.choice?.remote)&&Exchange.same(local,r.choice?.local)?r.choice?.side:''
       const merged=Exchange.merge(base,local,remote,choice)
       if(merged.conflicts.length&&!choice){

@@ -23,6 +23,11 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2)
 const key='yiye-v1'
 let db=JSON.parse(localStorage.getItem(key)||'null')||{projects:[],tasks:[]}
+// Older versions only stored tracks on competitions.
+for(const p of db.projects){
+  p.kind??=p.tracks?'contest':'project'
+  p.tracks??=[]
+}
 let today=day(),date=today,view='day',project='',query='',showDone=true
 let toastTimer,undo
 const getProject=id=>db.projects.find(p=>p.id===id)
@@ -162,7 +167,7 @@ function renderContent(){
     for(const p of db.projects){
       const tasks=db.tasks.filter(t=>t.project===p.id)
       const stats=progress(tasks)
-      const detail=[p.tracks?'电类竞赛':'个人项目',countdown(p)].filter(Boolean).join(' · ')
+      const detail=[p.kind==='contest'?'竞赛项目':'普通项目',countdown(p)].filter(Boolean).join(' · ')
       html+=`<button class="project" data-act="project" data-id="${p.id}">
         <svg class="projectRing" aria-hidden="true" viewBox="0 0 36 36" style="color:${p.color}">
           <circle cx="18" cy="18" r="15" stroke="var(--line)"/>
@@ -216,11 +221,11 @@ function error(msg){$('#error').textContent=msg}
 let deleting=null
 function projectForm(id,contest=false){
   const p=getProject(id)
-  contest=!!p?.tracks||contest
+  contest=p?.kind==='contest'||contest
   let color=p?.color||colors[db.projects.length%colors.length]
-  const body=`${p?'':'<div class="types"><button type="button" id="normalType" aria-pressed="'+!contest+'">普通项目</button><button type="button" id="contestType" aria-pressed="'+contest+'">电类竞赛</button></div>'}
+  const body=`${p?'':'<div class="types"><button type="button" id="normalType" aria-pressed="'+!contest+'">普通项目</button><button type="button" id="contestType" aria-pressed="'+contest+'">竞赛项目</button></div>'}
    <input id="title" maxlength="40" required placeholder="${contest?'竞赛名称或题目':'项目名称'}"  aria-label="项目名称" value="${esc(p?.title||'')}">
-   ${contestFields(p,contest)}
+   ${contestFields(p)}
    <div class="palette">${colors.map((c,i)=>`<button type="button" data-color="${c}" aria-label="${['绿色','橙色','蓝色','紫色','红色','橄榄色'][i]}" aria-pressed="${c===color}" style="color:${c}"><b>${icon('check',18)}</b></button>`).join('')}</div>
    ${p?'<p>删除项目后，任务仍保留在全部清单中。</p>':''}`
   openSheet(p?'编辑项目':'新建项目',body,()=>{
@@ -228,11 +233,12 @@ function projectForm(id,contest=false){
     if(!title)return error('请输入项目名称')
     if(db.projects.some(item=>item.id!==id && item.title===title))return error('项目名已存在')
     const item={id:id||uid(),title,color}
-    if(contest)item.deadline=$('#deadline').value
+    item.deadline=$('#deadline').value
     if(commit(()=>{
       if(p)Object.assign(p,item)
       else{
-        if(contest)prepareContest(item)
+        item.kind=contest?'contest':'project'
+        item.tracks=[]
         db.projects.push(item)
       }
     })){
@@ -245,7 +251,6 @@ function projectForm(id,contest=false){
       contest=b.id==='contestType'
       $('#normalType').setAttribute('aria-pressed',!contest)
       $('#contestType').setAttribute('aria-pressed',contest)
-      $('.competition').hidden=!contest
       $('#title').placeholder=contest?'竞赛名称或题目':'项目名称'
     }
   }
@@ -278,7 +283,7 @@ function taskForm(id){
     <option value="">无项目</option>${db.projects.map(p=>`<option value="${p.id}" ${p.id===(t?.project??project)?'selected':''}>${esc(p.title)}</option>`).join('')}
     <option value="new">＋ 新建项目</option></select></div>
   <div id="trackFields" hidden>
-    <div class="field">${icon('list',19)}分组<select id="track" aria-label="竞赛分组"></select></div>
+    <div class="field">${icon('list',19)}分组<select id="track" aria-label="项目分组"></select></div>
     ${field('负责人',choice('owner',''))}
     ${field('进度',choice('phase',options([['','待办'],['进行中','进行中'],['待验收','待验收']],t?.phase)))}
     ${field('下一步',input('next',t?.next,'可选，如 复测电源纹波','maxlength="160"'))}
@@ -304,11 +309,11 @@ function taskForm(id){
     if(values.project==='new'){
       const title=$('#newProject').value.trim()
       if(!title)return error('请输入项目名称')
-      newP=db.projects.find(p=>p.title===title)||{id:uid(),title,color:colors[db.projects.length%colors.length]}
+      newP=db.projects.find(p=>p.title===title)||{id:uid(),title,kind:'project',tracks:[],color:colors[db.projects.length%colors.length]}
       values.project=newP.id
     }
     if(hasTracks&&view==='project'&&values.project===project)selectedTrack=values.track||'other'
-    if(t&&t.project&&t.project!==values.project&&(db.bases?.[t.project]||room?.id===t.project))return error('协作任务不能直接移出竞赛，请复制标题另建任务')
+    if(t&&t.project&&t.project!==values.project&&(db.bases?.[t.project]||room?.id===t.project))return error('协作任务不能直接移出项目，请复制标题另建任务')
     if(!commit(()=>{
       if(newP&&!getProject(newP.id))db.projects.push(newP)
       if(t)Object.assign(t,values,{title:titles[0],done:toggle?!t.done:t.done})
@@ -317,7 +322,7 @@ function taskForm(id){
     if(again){
       if(newP){
         const option=new Option(newP.title,newP.id)
-        $('#project').add(option,1);$('#project').value=newP.id;$('#newProject').hidden=true
+        $('#project').add(option,1);$('#project').value=newP.id;$('#newProject').hidden=true;setTracks()
       }
       $('#title').value='';$('#time').value='';$('#blocker').value='';$('#next').value='';updateClock()
       $('#hint').textContent='已添加 '+titles.length+' 项，可继续输入'
@@ -435,12 +440,12 @@ const welcomeKey='circuitflow-hide-welcome'
 function showWelcome(){
   if(sheet.open)return
   const hidden=localStorage.getItem(welcomeKey)==='1'
-  const version='1.3.2'
+  const version='1.3.3'
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>日程和项目列表更新，方便查看进度与受阻任务。</li>
-    <li>物料按垫付人对齐金额，记录按时间线排列。</li></ul></div>`:''
+    <ul><li>普通项目和竞赛都能自定义进度分组。</li>
+    <li>新项目不再预填任务，已有分组和任务保持不变。</li></ul></div>`:''
   if(hidden){
     sheet.innerHTML='<section class="welcome">'+changes+'<button id="enterApp">我知道了</button></section>'
     $('#enterApp').onclick=()=>sheet.close()

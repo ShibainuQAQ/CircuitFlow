@@ -20,7 +20,7 @@
   }
   function csv(p){
     const name=id=>p.members?.find(m=>m.id===id)?.title||'未指定'
-    const rows=[['竞赛','采购日期','物料名称','型号规格','数量','单价（元）','金额（元）','垫付人','报销状态','票据号或备注']]
+    const rows=[['项目','采购日期','物料名称','型号规格','数量','单价（元）','金额（元）','垫付人','报销状态','票据号或备注']]
     for(const x of p.items||[])rows.push([p.title,x.date,x.title,x.spec,x.qty,unit(x.units),money(amount(x)),name(x.payer),states[x.state],x.memo])
     const s=totals(p.items||[])
     for(const [title,n] of [['采购合计',s.total],['待收款（含已提交）',s.pending],['已报销',s.paid],['不报销',s.excluded]])rows.push(['','',title,'','','',money(n),'','',''])

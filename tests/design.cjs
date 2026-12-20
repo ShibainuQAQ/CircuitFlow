@@ -10,8 +10,13 @@ const assert=require('node:assert/strict')
     await p.click('#enterApp')
     await p.evaluate(()=>{
       const project={id:uid(),title:'电赛 · 智能小车',color:colors[0],deadline:shift(today,8)}
-      prepareContest(project)
+      project.kind='contest';project.tracks=[]
+      db.projects=[project]
       db.projects=[project,...['实验室周会','课程设计'].map((title,i)=>({id:uid(),title,color:colors[i+1]}))]
+    })
+    await p.evaluate(()=>{project=db.projects[0].id})
+    await p.evaluate(require('./sample.cjs'))
+    await p.evaluate(()=>{
       const tasks=db.tasks
       for(const i of [0,1,2,5,6,10])tasks[i].done=true
       tasks[3].blocker='等待板厂确认交期'

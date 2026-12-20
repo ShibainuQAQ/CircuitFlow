@@ -76,7 +76,7 @@ async function reconnect(id){
 async function activateTeam(r,data,res,nick,creating){
   const p=Exchange.clean(data)
   const existing=!creating&&getProject(p.id)
-  if(existing&&!db.bases?.[p.id])throw Error('请先备份同编号本地项目，再处理重复竞赛')
+  if(existing&&!db.bases?.[p.id])throw Error('请先备份同编号本地项目，再处理重复项目')
   r.id=p.id;r.team=true;r.cloud=true;r.connected=true;r.access=res.access;r.rev=res.rev
   setRoster(r,res)
   if(!existing)acceptSnapshot(p,true)
@@ -99,9 +99,9 @@ function createTeam(mode){
   if(room)return toast('请先暂停当前协作')
   const server=mode==='quick'?quickOrigin():selfOrigin()
   const projects=db.projects.filter(p=>p.tracks)
-  const choose=choice('target',options([['','新建竞赛'],...projects.map(p=>[p.id,p.title])],current()?.tracks?project:''))
+  const choose=choice('target',options([['','新建项目'],...projects.map(p=>[p.id,p.title])],current()?.tracks?project:''))
   openSheet(mode==='quick'?'创建团队':'自建团队',
-    field('共享项目',choose)+field('竞赛名称',input('newName','','例如 智能小车','maxlength="40"'))+
+    field('共享项目',choose)+field('项目名称',input('newName','','例如 校园活动策划','maxlength="40"'))+
     field('我的昵称',input('nick','','队员看到的名字','required maxlength="24" autocomplete="off"'))+
     (server===PUBLIC_SERVICE?help('使用公共服务，队友无需注册。项目正文在本机加密，昵称和权限对服务可见。'):server?help('自定义服务 · '+esc(server)):'')+
     '<details '+(!server||mode==='self'?'open':'')+'><summary>高级设置</summary>'+
@@ -119,7 +119,7 @@ function createTeam(mode){
       if(target)data=snapshot(target)
       else{
         const p={id:uid(),title,color:colors[0],deadline:''},tasks=[]
-        prepareContest(p,tasks)
+        p.kind='project';p.tracks=[]
         data=Exchange.clean({...p,tasks})
       }
       const secret=encodeBytes(crypto.getRandomValues(new Uint8Array(32)))
@@ -191,7 +191,7 @@ function manage(action,id){
       return
     }
     if(action==='deleteTeam'){
-      if(confirm('结束所有人的协作并删除服务器上的竞赛和备份？各设备保留已下载的数据。')){
+      if(confirm('结束所有人的协作并删除服务器上的项目和备份？各设备保留已下载的数据。')){
         await api(r,'','DELETE')
         localStorage.removeItem(teamKey(r.id));stopSharing();sheet.close();render()
       }

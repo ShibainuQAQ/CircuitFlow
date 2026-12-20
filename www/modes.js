@@ -17,7 +17,7 @@ function modeChoices(active, ready = {}) {
     {
       id: 'quick',
       title: '快捷协作',
-      description: '创建竞赛，邀请队友一起更新进度',
+      description: '创建项目，邀请队友一起更新进度',
       state: current === 'quick' ? '当前' : '建队'
     },
     {
@@ -93,9 +93,9 @@ function localForm(){
   }
   const contests=db.projects.filter(p=>p.tracks)
   infoSheet('本地模式',help('无需登录。项目保存在这台设备上。')+
-    actions([['exportLocal','备份与恢复'],['join','用邀请码加入竞赛']])+
-    (native?.startRoom?help('同一 Wi-Fi 或热点下，选择要共享的竞赛。')+
-      actions(contests.length?contests.map(p=>['lan','发起同网协作 · '+esc(p.title),p.id]):[['newContest','新建竞赛']]):help('请在安卓应用中发起同网协作。')))
+    actions([['exportLocal','备份与恢复'],['join','用邀请码加入项目']])+
+    (native?.startRoom?help('同一 Wi-Fi 或热点下，选择要共享的项目。')+
+      actions(contests.length?contests.map(p=>['lan','发起同网协作 · '+esc(p.title),p.id]):[['newProject','新建项目']]):help('请在安卓应用中发起同网协作。')))
 }
 function selfForm(){
   openSheet('自主部署',field('服务地址',input('endpoint',selfOrigin(),'https://…','type="url" autocomplete="off"'))+
@@ -118,7 +118,7 @@ function selfForm(){
   $('#endpoint').oninput=()=>{$('#result').textContent='';$('#useQuick').hidden=true}
   $('#useQuick').onclick=()=>{localStorage.setItem('cf-quick',selfOrigin());modesForm()}
   $('#online').onclick=()=>{
-    if(room||!current()?.tracks)return error('请先断开协作，在竞赛的团队页进入此处')
+    if(room||!current()?.tracks)return error('请先断开协作，在项目的团队页进入此处')
     startCloud()
   }
 }
@@ -145,7 +145,7 @@ Object.assign(moreActions,{
   useDefault:()=>{$('#endpoint').value=PUBLIC_SERVICE;$('#createToken').value=''},
   activeRoom:()=>room.team?teamPanel(room):sharingForm(room),
   resumeTeam:id=>busy(async()=>{sheet.close();await reconnect(id);go('project',id);changeSection('people')}),
-  newContest:()=>{sheet.close();projectForm('',true)},
+  newProject:()=>{sheet.close();projectForm('',false)},
   lan:id=>{sheet.close();go('project',id);changeSection('people');lanForm()},
   mode:id=>{
     if(id==='local')return localForm()

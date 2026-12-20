@@ -47,6 +47,10 @@ const token=require('node:crypto').randomBytes(32).toString('hex')
  await a.waitForSelector('#useQuick:visible');await a.click('#useQuick')
  await a.click('[data-id=quick]');await a.fill('#newName','智能车 · 电机控制');await a.fill('#nick','小林')
  await save(a)
+ await a.waitForSelector('[data-act=inviteUser]')
+ assert.equal(await a.evaluate(()=>current().tracks.length+db.tasks.length),0)
+ await a.evaluate(require('./sample.cjs'))
+ await sync(a)
  const invite=async p=>{await click(p,'inviteUser');const code=await p.inputValue('#invite');await save(p);return code}
  const code=await invite(a)
  const join=async(p,name,code)=>{

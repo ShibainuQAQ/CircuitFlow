@@ -61,11 +61,11 @@ function validateBackup(raw){
   }
   function append(p,normal=false){
     const list=raw.tasks.filter(t=>(t.project||'')===(p?.id||''))
-    const clean=Exchange.clean({...(p||{id:'inbox0',title:'',color:'#20624f'}),tracks:p?.tracks||[{id:'blank0',title:''}],tasks:list})
+    const clean=Exchange.clean({...(p||{id:'inbox0',title:'',color:'#20624f'}),tracks:p?.tracks||[],tasks:list})
     for(const t of clean.tasks){if(!p)t.project='';taskMap.set(t.id,t)}
     if(!p)return
     delete clean.tasks
-    if(normal)delete clean.tracks
+    if(normal)clean.kind='project'
     out.projects.push(clean)
     const base=raw.bases?.[p.id]
     if(base&&base.id===p.id&&!normal)out.bases[p.id]=Exchange.clean(base)

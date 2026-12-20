@@ -40,6 +40,8 @@ const code='192.168.0.2:45300/1234567890123456789012'
  await set('title','电赛 · 智能小车')
  await set('deadline',await p.evaluate(()=>shift(today,12)))
  await save()
+ assert.equal(await p.evaluate(()=>current().tracks.length+db.tasks.length),0)
+ await p.evaluate(require('./sample.cjs'))
  await section('people')
  for(const [name,role] of [['小林','硬件设计'],['陈晨','嵌入式开发'],['阿杰','整机调试']]){
    await act('member');await set('title',name);await set('role',role);await save()

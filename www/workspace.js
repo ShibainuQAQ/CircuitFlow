@@ -60,7 +60,7 @@ function bills(p){
     (items.length?`<div class="payments" role="table" aria-label="垫付汇总"><div class="paymentsHead" role="row"><span role="columnheader">垫付人</span><span role="columnheader">垫付金额</span><span role="columnheader">待收款</span></div>${subtotals}</div>`:'')+
     bar(tool('bill',icon('plus',17)+'记一笔'),rows.length?tool('csv',billFilter===''?'导出全部 CSV':'导出筛选 CSV'):'')+
     (items.length?bar('采购明细',`<select aria-label="筛选报销状态" id="billFilter">${options([['','全部状态 ▾'],...Ledger.states.map((s,i)=>[i,s])],billFilter)}</select>`):'')+
-    (rows.length?rows.map(x=>entry('bill',x.id,x.title+(x.spec?' · '+x.spec:''),[x.date.slice(5).replace('-','/'),person(p,x.payer),'¥'+Ledger.unit(x.units)+' × '+x.qty].filter(Boolean).join(' · '),yuan(Ledger.amount(x)),Ledger.states[x.state],['waiting','','settled',''][x.state])).join(''):help(items.length?'没有符合条件的物料。':'记下器件、打样费和运费。比赛结束后可导出含垫付人、票据号和报销状态的明细。'))
+    (rows.length?rows.map(x=>entry('bill',x.id,x.title+(x.spec?' · '+x.spec:''),[x.date.slice(5).replace('-','/'),person(p,x.payer),'¥'+Ledger.unit(x.units)+' × '+x.qty].filter(Boolean).join(' · '),yuan(Ledger.amount(x)),Ledger.states[x.state],['waiting','','settled',''][x.state])).join(''):help(items.length?'没有符合条件的物料。':'记录采购和其他支出。随时可导出含垫付人、票据号和报销状态的明细。'))
 }
 function billForm(id){
   const p=current(),x=p.items?.find(v=>v.id===id)
@@ -125,7 +125,7 @@ function team(p,tasks){
 }
 function memberForm(id){
   const p=current(),m=p.members?.find(x=>x.id===id)
-  openSheet(m?'编辑队员':'添加队员',input('title',m?.title,'姓名或昵称','required maxlength="24" aria-label="队员姓名"')+field('分工',input('role',m?.role,'如 硬件设计','maxlength="40"')),()=>{
+  openSheet(m?'编辑队员':'添加队员',input('title',m?.title,'姓名或昵称','required maxlength="24" aria-label="队员姓名"')+field('分工',input('role',m?.role,'如 项目策划','maxlength="40"')),()=>{
     const title=val('title')
     if(!title||p.members?.some(x=>x.id!==id&&x.title===title))return error('请填写不重复的姓名')
     editRow(p,'members',id,{title,role:val('role')},'队员')
@@ -204,10 +204,10 @@ function alertTasks(){
 function recordChanges(prev){
   for(const p of db.projects.filter(p=>p.tracks)){
     const old=prev.projects.find(x=>x.id===p.id)
-    if(!old){log(p,'建立竞赛「'+p.title+'」');continue}
+    if(!old){log(p,'建立项目「'+p.title+'」');continue}
     const changes=[]
     if(p.title!==old.title)changes.push('更名为「'+p.title+'」')
-    if(p.deadline!==old.deadline)changes.push('比赛截止日期改为 '+(p.deadline||'未设置'))
+    if(p.deadline!==old.deadline)changes.push('项目截止日期改为 '+(p.deadline||'未设置'))
     for(const [key,name] of [['tasks','任务'],['items','物料'],['tracks','分组'],['members','队员'],['links','链接']]){
       const list=(state,proj)=>key==='tasks'?state.tasks.filter(t=>t.project===p.id):proj[key]||[]
       const before=new Map(list(prev,old).map(x=>[x.id,x]))

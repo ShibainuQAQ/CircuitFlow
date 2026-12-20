@@ -40,7 +40,7 @@ async function requestServer(origin,id,token,method,box,headers={}){
     })
     if(response.status===409)return {wait:true}
     if(response.status===304)return {unchanged:true}
-    if(response.status===413)throw Error('竞赛数据过大，暂时无法同步')
+    if(response.status===413)throw Error('项目数据过大，暂时无法同步')
     if([401,403,404].includes(response.status))throw Error('口令无效或共享已结束')
     if(!response.ok)throw Error('服务暂时不可用')
     return await response.json()
@@ -109,7 +109,7 @@ function startCloud(){
     },null,'创建')
 }
 async function closeOnline(r){
-  if(!confirm('将删除服务器上的这份竞赛，所有队员停止同步。本机和队员手机上的副本都会保留。'))return
+  if(!confirm('将删除服务器上的这份项目，所有队员停止同步。本机和队员手机上的副本都会保留。'))return
   try{
     await requestServer(r.origin,r.remoteId,r.access,'DELETE',null,{'X-Owner':r.owner})
     localStorage.removeItem(ownerKey(r));stopSharing();sheet.close();renderContent();toast('已结束在线共享')

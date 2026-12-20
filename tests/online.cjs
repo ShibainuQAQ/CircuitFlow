@@ -24,6 +24,8 @@ const token=require('node:crypto').randomBytes(32).toString('hex')
  }
  const a=await open(),b=await open()
  await a.click('[data-act=contest]');await a.fill('#title','电赛测试');await a.click('.primary')
+ assert.equal(await a.evaluate(()=>current().tracks.length+db.tasks.length),0)
+ await a.evaluate(require('./sample.cjs'))
  await a.click('[data-id=people]');await a.click('[data-act=share]');await a.click('[data-id=self]');await a.click('summary');await a.click('#online')
  await a.fill('#endpoint',base);await a.fill('#createToken',token);await a.click('.primary')
  const code=await a.inputValue('#invite')

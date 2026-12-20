@@ -1,7 +1,7 @@
 // The wire format contains a single competition. Ignore unknown properties.
 (function(root){
   const id=/^[a-z0-9]{5,64}$/
-  function requireValue(ok){if(!ok)throw Error('竞赛数据格式不正确')}
+  function requireValue(ok){if(!ok)throw Error('项目数据格式不正确')}
   function text(v,max=300){
     requireValue(typeof v==='string'&&v.length<=max)
     return v
@@ -29,9 +29,9 @@
   const title=x=>({title:text(x.title,2000)})
   const collections=['tracks','tasks','members','items','links','history']
   function clean(p){
-    requireValue(ref(p.id)&&/^#[\da-fA-F]{6}$/.test(text(p.color))&&p.tracks.length)
+    requireValue(ref(p.id)&&/^#[\da-fA-F]{6}$/.test(text(p.color))&&Array.isArray(p.tracks))
     return {
-      id:p.id,...title(p),color:p.color,deadline:date(p.deadline),
+      id:p.id,kind:p.kind==='project'?'project':'contest',...title(p),color:p.color,deadline:date(p.deadline),
       tracks:array(p.tracks,title),
       tasks:array(p.tasks,x=>{
         requireValue(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(text(x.time)))
@@ -65,7 +65,7 @@
       return prefer[conflicts.length-1]==='mine'?b:c
     }
     const result={id:base.id}
-    for(const key of ['title','color','deadline'])result[key]=pick(base[key],local[key],remote[key],'竞赛信息')
+    for(const key of ['title','color','deadline','kind'])result[key]=pick(base[key],local[key],remote[key],'项目信息')
     for(const key of collections){
       const [before,mine,theirs]=[base,local,remote].map(p=>new Map(p[key].map(x=>[x.id,x])))
       result[key]=[]
