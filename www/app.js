@@ -423,11 +423,27 @@ try{sync()}catch{toast('未能设置提醒，请重新打开应用')}
 
 const welcomeKey='circuitflow-hide-welcome'
 function showWelcome(){
-  if(sheet.open||localStorage.getItem(welcomeKey)==='1')return
+  if(sheet.open)return
+  const hidden=localStorage.getItem(welcomeKey)==='1'
+  const version='1.3.1'
+  const fresh=localStorage.getItem('cf-changes')!==version
+  if(hidden&&!fresh)return
+  const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
+    <ul><li>修复扫码入队时无法从相册选择图片的问题。</li>
+    <li>新增每日更新检查，可稍后提醒或跳过此版。</li>
+    <li>反馈邮箱已改为 Gmail。</li></ul></div>`:''
+  if(hidden){
+    sheet.innerHTML='<section class="welcome">'+changes+'<button id="enterApp">我知道了</button></section>'
+    $('#enterApp').onclick=()=>sheet.close()
+    sheet.showModal()
+    localStorage.setItem('cf-changes',version)
+    return
+  }
   sheet.innerHTML=`<section class="welcome" aria-labelledby="welcomeHeading">
     <h2 id="welcomeHeading"><img width="32" height="32" src="mark.svg" alt="">感谢使用一页清单</h2>
-    <p>本项目为初期实验版本，感谢各位的使用！如有建议，欢迎给作者的 QQ 邮箱留言：</p>
-    <a href="mailto:2243184713@qq.com">2243184713@qq.com</a>
+    ${changes}
+    <p>本项目为初期实验版本，感谢各位的使用！如有建议，欢迎给作者的 Gmail 邮箱留言：</p>
+    <a href="mailto:shibainuqaq@gmail.com">shibainuqaq@gmail.com</a>
     <p>本项目已在 GitHub 和 Gitee 开源。欢迎访问下面的仓库，给项目点个 Star！</p>
     <div class="repositories">
       <a href="https://github.com/ShibainuQAQ/CircuitFlow" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -449,8 +465,17 @@ function showWelcome(){
     else native.openLink(a.href)
   })
   sheet.showModal()
+  if(fresh)localStorage.setItem('cf-changes',version)
 }
 window.showWelcome=showWelcome
 showWelcome()
 
 resumeCloud()
+
+function dailyUpdate(){
+  if(!sheet.open&&!document.hidden&&navigator.onLine)native?.checkDaily?.()
+}
+sheet.addEventListener('close',dailyUpdate)
+window.addEventListener('online',dailyUpdate)
+document.addEventListener('visibilitychange',dailyUpdate)
+dailyUpdate()

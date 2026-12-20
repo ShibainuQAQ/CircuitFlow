@@ -135,6 +135,40 @@ public final class MainActivity extends Activity {
     private String exportBody;
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==18){updates.install();return;}
+        if(code==17){
+            if(result!=RESULT_OK)return;
+            Uri uri=data==null?null:data.getData();
+            if(uri==null&&data!=null&&data.getClipData()!=null&&data.getClipData().getItemCount()>0)
+                uri=data.getClipData().getItemAt(0).getUri();
+            final Uri photo=uri;
+            new Thread(()->{
+                String encoded="";
+                try{
+                    if(photo==null||!"content".equals(photo.getScheme()))throw new IOException();
+                    android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+                    opts.inJustDecodeBounds=true;
+                    try(java.io.InputStream in=getContentResolver().openInputStream(photo)){
+                        android.graphics.BitmapFactory.decodeStream(in,null,opts);
+                    }
+                    if(opts.outWidth<=0||opts.outHeight<=0)throw new IOException();
+                    opts.inSampleSize=1;
+                    while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1800)opts.inSampleSize*=2;
+                    opts.inJustDecodeBounds=false;
+                    try(java.io.InputStream in=getContentResolver().openInputStream(photo)){
+                        android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(in,null,opts);
+                        if(bmp==null)throw new IOException();
+                        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG,94,bytes);
+                        bmp.recycle();
+                        encoded=android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);
+                    }
+                }catch(Exception ignored){}
+                final String value=encoded;
+                runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript("window.albumResult("+JSONObject.quote(value)+")",null);});
+            }).start();
+            return;
+        }
         if(code==15 && picker!=null){
             Uri address=result==RESULT_OK && data!=null?data.getData():null;
             picker.onReceiveValue(address!=null && "content".equals(address.getScheme())?new Uri[]{address}:null);
@@ -174,7 +208,23 @@ public final class MainActivity extends Activity {
         try{return result.get(4,java.util.concurrent.TimeUnit.SECONDS);}
         catch(Exception ignored){return "{}";}
     }
+    private final Updates updates=new Updates(this);
     public final class Bridge {
+        @JavascriptInterface public void updateSettings(){runOnUiThread(()->updates.settings());}
+        @JavascriptInterface public void checkDaily(){runOnUiThread(()->updates.daily());}
+        @JavascriptInterface public void pickPhoto(){
+            runOnUiThread(()->{
+                String[] actions={android.provider.MediaStore.ACTION_PICK_IMAGES,Intent.ACTION_GET_CONTENT,Intent.ACTION_OPEN_DOCUMENT};
+                for(String action:actions){
+                    if(Build.VERSION.SDK_INT<33&&action.equals(android.provider.MediaStore.ACTION_PICK_IMAGES))continue;
+                    try{
+                        startActivityForResult(new Intent(action).setType("image/*"),17);
+                        return;
+                    }catch(android.content.ActivityNotFoundException|SecurityException ignored){}
+                }
+                notice("没有可用的相册，请粘贴邀请码");
+            });
+        }
         @JavascriptInterface public synchronized String startRoom(){
             try{
                 if(room!=null)room.close();
@@ -222,7 +272,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void feedback(){
             runOnUiThread(()->{
-                try{startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:2243184713@qq.com")));}
+                try{startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:shibainuqaq@gmail.com")));}
                 catch(android.content.ActivityNotFoundException e){notice("未安装邮件应用，请长按邮箱地址复制");}
             });
         }

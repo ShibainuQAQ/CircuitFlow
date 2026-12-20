@@ -81,6 +81,7 @@ const selfOrigin=()=>localStorage.getItem('cf-self')||''
 function modesForm(){
   const saved=db.projects.filter(p=>localStorage.getItem(teamKey(p.id)))
   const menu=room?[['activeRoom','管理当前协作']]:saved.map(p=>['resumeTeam','继续同步 · '+esc(p.title),p.id])
+  if(native?.updateSettings)menu.push(['updates','软件更新与自动检查'])
   infoSheet('协作与备份',actions(menu)+modeChoices(room?.mode||(room?.cloud?'self':'local'),{
     sameNetwork:!!native?.startRoom,selfConfigured:!!selfOrigin()
   }))
@@ -135,6 +136,7 @@ function setup(){
 }
 Object.assign(moreActions,{
   modes:modesForm,
+  updates:()=>{sheet.close();native.updateSettings()},
   deployCloud:()=>{
     const url='https://deploy.workers.cloudflare.com/?url=https://github.com/ShibainuQAQ/CircuitFlow/tree/main/cloudflare'
     if(native?.openLink)native.openLink(url)

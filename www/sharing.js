@@ -63,7 +63,7 @@ function lanForm(){
 function joinForm(){
   if(room)return toast('请先在团队页断开当前协作')
   openSheet('加入竞赛',input('title','','粘贴队长发来的邀请码','required maxlength="600" autocomplete="off"')+
-    bar(tool('scan','扫码加入'),tool('pickPhoto','从图片识别'))+
+    bar(tool('scan','扫码加入'),tool('pickPhoto','从相册选择'))+
     '<input hidden id="photo" type="file" accept="image/*"><video hidden muted playsinline id="camera"></video><p id="sourceName"></p>'+
     field('我的昵称',input('joinNick','','新版团队必填','maxlength="24" autocomplete="off"'))+help('支持异地和同网邀请码。只粘贴可信队员发来的邀请码。'),()=>{
     stopScan();$('#camera').hidden=true

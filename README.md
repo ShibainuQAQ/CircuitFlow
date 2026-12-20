@@ -2,7 +2,7 @@
 
 给电类竞赛队伍用的 Android 项目清单。跟踪 PCB、代码与整机调试进度，分配任务，记录实验结果，赛后按垫付人核对报销。支持离线清单、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.3.0](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.1](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -38,6 +38,14 @@
 
 - 采购额包含所有状态。待收款由「待报销」和「已提交」组成，已报销和不报销分别统计。
 - 点明细修改报销阶段。可导出全部或按状态筛选的 CSV，在 Excel 或 WPS 核对明细、票据和合计。原始发票请单独保存。
+
+## 版本更新
+
+从 1.3.1 开始，联网打开应用或回到前台时每天自动检查一次正式 Release。可在「项目 → 协作与备份 → 软件更新与自动检查」关闭自动检查或手动查询。只向 Gitee 和 GitHub 请求公开版本信息，不上传项目数据。启动时显示一次本版修复说明，独立于欢迎提示。反馈邮箱为 [shibainuqaq@gmail.com](mailto:shibainuqaq@gmail.com)。
+
+1.3.0 及更早版本需手动覆盖安装一次。下载后校验 SHA-256、包名、版本和签名，再由安卓系统确认安装。无需卸载。更新检查不依赖团队服务，应用关闭时不推送通知。
+
+发布者请使用 `v主.次.补丁` 标签，并上传 `CircuitFlow-主.次.补丁.apk`。在说明中使用二级标题「主要更新」，下一节先列 APK 文件名，紧随其后写完整 SHA-256，再列其他附件。两站应发布完全相同的签名 APK。无有效校验值或同版本哈希不一致时不会安装。
 
 ## 三种使用方式
 

@@ -529,3 +529,8 @@ fieldset input{appearance:auto;accent-color:var(--green);width:18px;height:18px;
 .mode-choice-state{white-space:nowrap;flex:none}
 .mode-choice[data-id=quick][aria-pressed=false] .mode-choice-state{color:var(--green);font-weight:600}
 .mode-choice[aria-pressed=true] .mode-choice-state{color:var(--fog)}
+
+.changes{font-size:14px;line-height:1.65;margin:12px 0 16px}
+.changes strong{font-size:15px;color:var(--green)}
+.changes ul{padding-left:19px;margin:6px 0 0}
+.changes li+li{margin-top:4px}

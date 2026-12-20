@@ -96,7 +96,21 @@ async function startScan(){
   }
 }
 moreActions.scan=startScan
-moreActions.pickPhoto=()=>$('#photo').click()
+moreActions.pickPhoto=()=>{
+  stopScan();$('#camera').hidden=true
+  if(native?.pickPhoto)native.pickPhoto()
+  else $('#photo').click()
+}
+window.albumResult=async data=>{
+  if(!sheet.open||!$('#photo'))return
+  if(!data)return error('图片读取失败，请换一张图片或粘贴邀请码')
+  await busy(async()=>{
+    const img=new Image()
+    img.src='data:image/jpeg;base64,'+data
+    await img.decode()
+    acceptCode(decodeQr(img,img.naturalWidth,img.naturalHeight))
+  })
+}
 document.addEventListener('DOMContentLoaded',()=>{
   sheet.addEventListener('close',stopScan)
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning?.stream){stopScan();if($('#camera'))$('#camera').hidden=true}})
