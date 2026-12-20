@@ -44,16 +44,17 @@ function contestPage(p,tasks){
   const overall=progress(tasks)
   const here=items(active)
   const done=here.filter(t=>t.done),pending=here.filter(t=>!t.done)
-  const deadline=p.deadline?`<span>${label(p.deadline)}截止 · ${countdown(p)}</span>`:''
+  const deadline=p.deadline?`<span class="due ${p.deadline<today?'late':''}">${countdown(p)}<small>${p.deadline.replaceAll('-','.')}</small></span>`:''
   return `<section class="competitionView">
-    <div class="summary">总进度 ${overall.done}/${tasks.length} · ${overall.pct}% ${deadline}</div>
+    <div class="summary"><div>总进度<small>${overall.done}/${tasks.length} · <b>${overall.pct}%</b></small></div>${deadline}</div>
+    <div class="overall" aria-hidden="true"><b style="width:${overall.pct}%"></b></div>
     ${tracks.map(g=>{
       const list=items(g),s=progress(list)
       return `<button class="track" aria-pressed="${active.id===g.id}" data-id="${g.id}" data-act="track">
        <span>${esc(g.title)}</span>
        <span class="meter"><b style="width:${s.pct}%"></b></span>
        <span class="score">${s.done}/${list.length}</span>${icon('right',16)}</button>
-       ${s.blocked?`<button class="blocked" data-act="track" data-id="${g.id}">${s.blocked} 项受阻 · ${esc(list.find(t=>!t.done&&t.blocker).blocker)}</button>`:''}
+       ${s.blocked?`<button class="blocked" data-act="track" data-id="${g.id}" aria-label="${esc(g.title)}，${s.blocked} 项受阻，${esc(list.find(t=>!t.done&&t.blocker).blocker)}">${s.blocked} 项受阻 · ${esc(list.find(t=>!t.done&&t.blocker).blocker)}</button>`:''}
     `}).join('')}
     <button data-act="newTrack" class="inline">${icon('plus',17)}添加分组</button>
     <div class="group trackTitle"><strong>${esc(active.title)}</strong>

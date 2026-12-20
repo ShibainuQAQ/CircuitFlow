@@ -129,15 +129,15 @@ function row(t){
   const meta=[]
   if(view!=='project' && p){
     const group=p.tracks?.find(g=>g.id===t.track)
-    meta.push(dot(p)+esc(p.title)+(group?' · '+esc(group.title):''))
+    meta.push('<span class="taskSource">'+dot(p)+esc(p.title)+(group?' · '+esc(group.title):'')+'</span>')
   }
-  if(p&&person(p,t.owner))meta.push(esc(person(p,t.owner)))
+  if(p&&person(p,t.owner))meta.push('<span>'+esc(person(p,t.owner))+'</span>')
   if(!t.done&&!t.blocker&&t.phase)meta.push('<span class="metaActive">'+esc(t.phase)+'</span>')
   if(!t.done&&t.blocker)meta.push('<span class="reason">受阻 · '+esc(t.blocker)+'</span>')
   if(showDate)meta.push(`<span class="${late?'late':''}">${label(t.date)}</span>`)
   return `<div class="row ${t.done?'done':''}">
     <button class="tick" aria-label="${t.done?'恢复':'完成'} ${esc(t.title)}" data-act="tick" data-id="${t.id}"><span>${t.done?icon('check',16):''}</span></button>
-    <button class="task" data-act="task" data-id="${t.id}"><span class="name">${esc(t.title)}</span>${meta.length?'<small>'+meta.join('<em></em>')+'</small>':''}${!t.done&&t.next?'<small>下一步 · '+esc(t.next)+'</small>':''}</button>
+    <button class="task" data-act="task" data-id="${t.id}"><span class="name">${esc(t.title)}</span>${meta.length?'<small>'+meta.join('')+'</small>':''}${!t.done&&t.next?'<small>下一步 · '+esc(t.next)+'</small>':''}</button>
     ${t.time?`<button class="time ${late?'late':''}" data-act="task" data-id="${t.id}">${icon('bell',15)}${t.time}</button>`:''}
   </div>`
 }
@@ -161,7 +161,17 @@ function renderContent(){
     html+=joinButton()
     for(const p of db.projects){
       const tasks=db.tasks.filter(t=>t.project===p.id)
-      html+=`<button class="project" data-act="project" data-id="${p.id}"><span style="color:${p.color}">${icon('folder',24)}</span><strong>${esc(p.title)}${p.tracks?'<small>电类竞赛　'+countdown(p)+'</small>':''}</strong><small>${tasks.filter(t=>t.done).length} / ${tasks.length} 完成</small>${icon('right',17)}</button>`
+      const stats=progress(tasks)
+      const detail=[p.tracks?'电类竞赛':'个人项目',countdown(p)].filter(Boolean).join(' · ')
+      html+=`<button class="project" data-act="project" data-id="${p.id}">
+        <svg class="projectRing" aria-hidden="true" viewBox="0 0 36 36" style="color:${p.color}">
+          <circle cx="18" cy="18" r="15" stroke="var(--line)"/>
+          <circle cx="18" cy="18" r="15" pathLength="100" stroke="currentColor" stroke-dasharray="${stats.pct} 100" transform="rotate(-90 18 18)"/>
+          ${tasks.length&&stats.done===tasks.length?'<path d="M11 18l5 5 9-10" stroke="currentColor"/>':''}
+        </svg>
+        <strong>${esc(p.title)}<small>${detail}</small></strong>
+        <span class="projectCount">${tasks.length?stats.done+' / '+tasks.length:'暂无任务'}<small class="${stats.blocked?'reason':''}">${stats.blocked?stats.blocked+' 项受阻':tasks.length?(stats.done===tasks.length?'全部完成':'剩余 '+(tasks.length-stats.done)+' 项'):''}</small></span>
+        ${icon('right',15)}</button>`
     }
     html+=db.projects.length?'<button class="inline" data-act="add">'+icon('plus',19)+'新建项目</button>':empty('还没有项目','新建项目')
   }else if(view==='project'&&getProject(project)?.tracks){
@@ -425,13 +435,12 @@ const welcomeKey='circuitflow-hide-welcome'
 function showWelcome(){
   if(sheet.open)return
   const hidden=localStorage.getItem(welcomeKey)==='1'
-  const version='1.3.1'
+  const version='1.3.2'
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>修复扫码入队时无法从相册选择图片的问题。</li>
-    <li>新增每日更新检查，可稍后提醒或跳过此版。</li>
-    <li>反馈邮箱已改为 Gmail。</li></ul></div>`:''
+    <ul><li>日程和项目列表更新，方便查看进度与受阻任务。</li>
+    <li>物料按垫付人对齐金额，记录按时间线排列。</li></ul></div>`:''
   if(hidden){
     sheet.innerHTML='<section class="welcome">'+changes+'<button id="enterApp">我知道了</button></section>'
     $('#enterApp').onclick=()=>sheet.close()

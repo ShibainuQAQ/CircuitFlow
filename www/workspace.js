@@ -13,7 +13,7 @@ const choice=(id,content)=>`<select id="${id}">${content}</select>`
 const tool=(act,text,id='')=>`<button data-act="${act}" data-id="${id}">${text}</button>`
 const bar=(a,b='')=>`<div class="toolrow">${a}${b}</div>`
 const help=text=>`<p class="footnote">${text}</p>`
-const entry=(act,id,title,detail,right,status='',cls='')=>`<button class="entry" data-act="${act}" data-id="${id}"><div><b>${esc(title)}</b><small>${esc(detail)}</small></div><span>${esc(right)}<small class="${cls}">${esc(status)}</small></span></button>`
+const entry=(act,id,title,detail,right,status='',cls='',mark='')=>`<button class="entry" data-act="${act}" data-id="${id}"><div>${mark?'<span class="memberMark" aria-hidden="true">'+esc(mark)+'</span>':''}<b>${esc(title)}</b><small>${esc(detail)}</small></div><span>${esc(right)}<small class="${cls}">${esc(status)}</small></span></button>`
 const val=id=>$('#'+id).value.trim()
 function workspace(p,tasks){
   if(memberFilter&&!person(p,memberFilter))memberFilter=''
@@ -52,12 +52,12 @@ function bills(p){
   const yuan=n=>'¥'+Ledger.money(n)
   const subtotals=[...new Set(items.map(x=>x.payer))].map(id=>{
     const sum=Ledger.totals(items.filter(x=>x.payer===id))
-    return `<small><span>${esc(person(p,id)||'未指定垫付人')}</span><span>垫付 ${yuan(sum.total)}　待收 ${yuan(sum.pending)}</span></small>`
+    return `<small role="row" class="payrow${sum.pending>0?' due':''}"><span role="cell" class="payee">${esc(person(p,id)||'未指定垫付人')}</span><span role="cell" class="paytotal">${yuan(sum.total)}</span><span role="cell" class="paydue">${yuan(sum.pending)}</span></small>`
   }).join('')
   const rows=items.filter(x=>billFilter===''||String(x.state)===billFilter).reverse().sort((a,b)=>b.date.localeCompare(a.date))
   return `<div class="ledger"><small>采购总额 · ${items.length} 笔 / ${items.reduce((n,x)=>n+x.qty,0)} 件</small>
    <strong>${yuan(s.total)}</strong><small>待收款 ${yuan(s.pending)}　已报销 ${yuan(s.paid)}${s.excluded?'　不报销 '+yuan(s.excluded):''}</small></div>`+
-    (items.length?`<div class="payments">${subtotals}</div>`:'')+
+    (items.length?`<div class="payments" role="table" aria-label="垫付汇总"><div class="paymentsHead" role="row"><span role="columnheader">垫付人</span><span role="columnheader">垫付金额</span><span role="columnheader">待收款</span></div>${subtotals}</div>`:'')+
     bar(tool('bill',icon('plus',17)+'记一笔'),rows.length?tool('csv',billFilter===''?'导出全部 CSV':'导出筛选 CSV'):'')+
     (items.length?bar('采购明细',`<select aria-label="筛选报销状态" id="billFilter">${options([['','全部状态 ▾'],...Ledger.states.map((s,i)=>[i,s])],billFilter)}</select>`):'')+
     (rows.length?rows.map(x=>entry('bill',x.id,x.title+(x.spec?' · '+x.spec:''),[x.date.slice(5).replace('-','/'),person(p,x.payer),'¥'+Ledger.unit(x.units)+' × '+x.qty].filter(Boolean).join(' · '),yuan(Ledger.amount(x)),Ledger.states[x.state],['waiting','','settled',''][x.state])).join(''):help(items.length?'没有符合条件的物料。':'记下器件、打样费和运费。比赛结束后可导出含垫付人、票据号和报销状态的明细。'))
@@ -117,7 +117,7 @@ function team(p,tasks){
   if(members.length)html+=help('点队员查看分工。选定身份后，仅提醒本人负责和未分配的任务。')
   html+=members.map(m=>{
     const list=tasks.filter(t=>t.owner===m.id),stats=progress(list)
-    return entry('assignment',m.id,m.title,m.role||'队员',stats.done+' / '+list.length+' 完成',stats.blocked?stats.blocked+' 项受阻':'查看分工',stats.blocked?'waiting':'')
+    return entry('assignment',m.id,m.title,m.role||'队员',stats.done+' / '+list.length+' 完成',stats.blocked?stats.blocked+' 项受阻':'查看分工',stats.blocked?'waiting':'',Array.from(m.title)[0]||'·')
   }).join('')||help('添加队员后，点任务标题分配负责人。选定本机身份后，只提醒自己负责和未分配的事项。')
   html+=bar('代码与资料',tool('link',icon('plus',17)+'添加链接'))
   html+=(p.links||[]).map(x=>`<div class="linkline">${entry('visit',x.id,x.title,x.url,'↗')}${action('link','编辑链接','edit',x.id)}</div>`).join('')||help('可保存 GitHub、Gitee、文档等多个 HTTPS 链接。')
@@ -159,11 +159,15 @@ function log(p,text,manual=false){
   p.history.unshift({id:uid(),manual,at:Date.now(),author:person(p,me(p))||'未署名',text})
 }
 function journal(p){
+  let previousDate
+  const entries=(p.history||[]).filter(h=>!manualOnly||h.manual)
   return bar(tool('manual',manualOnly?'查看全部记录':'只看手记'),tool('note',icon('plus',17)+'写记录'))+
-    ((p.history||[]).filter(h=>!manualOnly||h.manual).map(h=>{
-      const d=new Date(h.at)
-      return `<div class="history"><time>${esc(label(day(d)))}<br>${d.toTimeString().slice(0,5)}</time><div>${esc(h.text)}<small>${h.manual?'手记 · ':''}${esc(h.author)}</small></div></div>`
-    }).join('')||help(manualOnly?'暂无手记。可以记录测试数据、遇到的问题和下一步安排。':'任务变化会自动记录，也可以写下测试数据、遇到的问题和下一步安排。'))
+    (entries.length?`<div class="timeline">${entries.map(h=>{
+      const d=new Date(h.at),date=day(d)
+      const heading=date===previousDate?'':'<h3>'+esc(label(date))+'</h3>'
+      previousDate=date
+      return `${heading}<article class="history${h.manual?' is-manual':''}"><time datetime="${d.toISOString()}">${d.toTimeString().slice(0,5)}</time><div>${esc(h.text)}<small>${h.manual?'手记 · ':''}${esc(h.author)}</small></div></article>`
+    }).join('')}</div>`:help(manualOnly?'暂无手记。可以记录测试数据、遇到的问题和下一步安排。':'任务变化会自动记录，也可以写下测试数据、遇到的问题和下一步安排。'))
 }
 function noteForm(){
   const p=current()

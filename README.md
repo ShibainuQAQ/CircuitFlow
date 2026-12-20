@@ -2,7 +2,7 @@
 
 给电类竞赛队伍用的 Android 项目清单。跟踪 PCB、代码与整机调试进度，分配任务，记录实验结果，赛后按垫付人核对报销。支持离线清单、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.3.1](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.2](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -63,7 +63,7 @@
 
 <img src="previews/modes.png" alt="协作与备份" width="31%"> <img src="previews/create.png" alt="创建团队" width="31%"> <img src="previews/permissions.png" alt="设备与角色管理" width="31%">
 
-[日程截图](previews/day.png) · [添加任务](previews/add.png) · [记录页](previews/journal.png)
+[项目列表](previews/projects.png) · [日程截图](previews/day.png) · [添加任务](previews/add.png) · [记录页](previews/journal.png)
 
 扫码仅在主动使用时申请相机权限，图像在本机识别，不上传第三方。拒绝权限仍可从图片识别或粘贴。旧版自定义服务地址与在用团队保留，在建队高级设置可切回公共服务。
 
@@ -114,6 +114,7 @@ node --test tests/core.test.cjs
 npm install --no-save --package-lock=false playwright-core@1.55.0
 node tests/welcome.cjs
 node tests/ui.cjs
+node tests/design.cjs
 node tests/contest.cjs
 node tests/team.cjs
 node tests/online.cjs
