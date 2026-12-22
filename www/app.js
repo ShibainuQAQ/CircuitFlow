@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s)
 const sheet=$('#sheet'), native=window.Yiye
 const colors=['#377a62','#b77042','#5277a1','#9671a0','#bd5559','#85823a']
 const paths={
+  gear:'M10 2h4l.6 2.7 2 .9 2.5-1.3 2 3.5-2.1 1.8.2 2.4 2.5 1.5-1.4 3.8-2.8-.4-1.6 1.6-.1 2.9-4 .7-1-2.7-2.2-.6-2.3 1.6-2.7-3 1.8-2.3-.6-2.2-2.6-1 .7-4 2.9-.1 1.5-1.7-.5-2.8L10 2z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
   scan:'M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M3 12h18M8 8h2m4 8h2',
   flag:'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
   users:'M15 20v-2a5 5 0 00-5-5H7a5 5 0 00-5 5v2M12 7a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0M16 4a3.5 3.5 0 010 7m1 3a5 5 0 015 5v1',
@@ -112,6 +113,7 @@ function render(){
     <h1>${esc(title)}</h1><span class="date">${sub}</span><div class="tools">
     ${isDay?action('reminders','提醒设置','bell'):''}
     ${view==='project'?action('editProject','编辑项目','edit',project):action('search','搜索','search')}
+    ${['day','all','projects'].includes(view)?action('preferences','设置','gear'):''}
     ${isDay?`<label class="icon">${icon('calendar')}<input id="jump" type="date" aria-label="选择日期" value="${date}"></label>`:''}
     </div></div>`
     if(isDay){
@@ -444,6 +446,7 @@ document.addEventListener('click',e=>{
     }
     case 'done':showDone=!showDone;renderContent();break
     case 'cancel':sheet.close();break
+    case 'preferences':preferences();break
     case 'reminders':reminderForm();break
     case 'missed':missedForm();break
     case 'clearTime':sheet.querySelector('[data-when]').click();break
@@ -475,32 +478,59 @@ applyCompletions()
 try{sync();renderReminderNotice()}catch{toast('未能设置提醒，请重新打开应用')}
 
 const welcomeKey='circuitflow-hide-welcome'
+const appVersion='1.3.6'
+function contactLinks(){
+  return `    <a href="mailto:shibainuqaq@gmail.com">shibainuqaq@gmail.com</a>
+    <p>本项目已在 GitHub 和 Gitee 开源。欢迎访问下面的仓库，给项目点个 Star！</p>
+    <div class="repositories">
+      <a href="https://github.com/ShibainuQAQ/CircuitFlow" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://gitee.com/shibainu1145/circuit-flow" target="_blank" rel="noopener noreferrer">Gitee ↗</a>
+    </div>
+`
+}
+function bindContactLinks(){
+  if(native)sheet.querySelectorAll('a').forEach(a=>a.onclick=e=>{
+    e.preventDefault()
+    if(a.protocol==='mailto:')native.feedback()
+    else native.openLink(a.href)
+  })
+}
+function preferences(){
+  const entries=[['reminders','提醒设置'],['modes','协作与备份']]
+  if(native?.updateSettings)entries.push(['updates','软件更新与自动检查'])
+  infoSheet('设置',actions(entries)+`<section class="about">
+    <label><input type="checkbox" id="showIntro" ${localStorage.getItem(welcomeKey)==='1'?'':'checked'}>启动时显示欢迎页</label>
+    <p>一页清单 v${appVersion} · 联系作者</p>
+    ${contactLinks()}
+  </section>`)
+  $('#showIntro').onchange=e=>{
+    if(e.target.checked)localStorage.removeItem(welcomeKey)
+    else localStorage.setItem(welcomeKey,'1')
+  }
+  bindContactLinks()
+}
 function showWelcome(){
   if(sheet.open)return
   const hidden=localStorage.getItem(welcomeKey)==='1'
-  const version='1.3.5'
+  const version=appVersion
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>提醒支持补发、稍后提醒和从通知标记完成。</li>
-    <li>项目页可直接接受邀请，新团队默认使用香港同步服务。</li></ul></div>`:''
+    <ul><li>新增设置，可管理提醒、协作和软件更新。</li>
+    <li>设置中可重新开启欢迎页、联系作者和访问开源仓库。</li></ul></div>`:''
   if(hidden){
-    sheet.innerHTML='<section class="welcome">'+changes+'<button id="enterApp">我知道了</button></section>'
+    sheet.innerHTML='<section class="welcome">'+changes+contactLinks()+action('preferences','设置','gear')+'<button id="enterApp">我知道了</button></section>'
+    bindContactLinks()
     $('#enterApp').onclick=()=>sheet.close()
     sheet.showModal()
     localStorage.setItem('cf-changes',version)
     return
   }
   sheet.innerHTML=`<section class="welcome" aria-labelledby="welcomeHeading">
-    <h2 id="welcomeHeading"><img width="32" height="32" src="mark.svg" alt="">感谢使用一页清单</h2>
+    <h2 id="welcomeHeading"><img width="32" height="32" src="mark.svg" alt="">感谢使用一页清单${action('preferences','设置','gear')}</h2>
     ${changes}
     <p>本项目为初期实验版本，感谢各位的使用！如有建议，欢迎给作者的 Gmail 邮箱留言：</p>
-    <a href="mailto:shibainuqaq@gmail.com">shibainuqaq@gmail.com</a>
-    <p>本项目已在 GitHub 和 Gitee 开源。欢迎访问下面的仓库，给项目点个 Star！</p>
-    <div class="repositories">
-      <a href="https://github.com/ShibainuQAQ/CircuitFlow" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <a href="https://gitee.com/shibainu1145/circuit-flow" target="_blank" rel="noopener noreferrer">Gitee ↗</a>
-    </div>
+    ${contactLinks()}
     <label><input type="checkbox" id="hideWelcome">以后不再显示</label>
     <button id="enterApp" autofocus>我知道了</button>
   </section>`
@@ -511,11 +541,7 @@ function showWelcome(){
     }catch{e.target.checked=false;e.target.parentElement.append('（设置未保存）')}
   }
   $('#enterApp').onclick=()=>sheet.close()
-  if(native)sheet.querySelectorAll('a').forEach(a=>a.onclick=e=>{
-    e.preventDefault()
-    if(a.protocol==='mailto:')native.feedback()
-    else native.openLink(a.href)
-  })
+  bindContactLinks()
   sheet.showModal()
   if(fresh)localStorage.setItem('cf-changes',version)
 }

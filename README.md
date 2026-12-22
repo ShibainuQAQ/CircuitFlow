@@ -2,7 +2,7 @@
 
 面向个人和团队的 Android 项目清单。自定义分组、跟踪进度、分配任务、记录费用，支持离线使用、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.3.5](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.6](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -31,6 +31,10 @@
 
 - 采购额包含所有状态。待收款由「待报销」和「已提交」组成，已报销和不报销分别统计。
 - 点明细修改报销阶段。可导出全部或按状态筛选的 CSV，在 Excel 或 WPS 核对明细、票据和合计。原始发票请单独保存。
+
+## 设置与反馈
+
+在欢迎页、日程、清单或项目页点右上角的齿轮进入[设置](previews/settings.png)。这里可以管理提醒、协作与备份、软件更新以及欢迎页显示偏好。隐藏欢迎页后，作者邮箱和两个开源仓库链接仍保留在设置中。
 
 ## 提醒与排查
 
