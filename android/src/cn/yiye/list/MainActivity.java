@@ -211,7 +211,7 @@ public final class MainActivity extends Activity {
     private final Updates updates=new Updates(this);
     public final class Bridge {
         @JavascriptInterface public void updateSettings(){runOnUiThread(()->updates.settings());}
-        @JavascriptInterface public void checkDaily(){runOnUiThread(()->updates.daily());}
+        @JavascriptInterface public void checkOnOpen(){runOnUiThread(()->updates.onOpen());}
         @JavascriptInterface public void pickPhoto(){
             runOnUiThread(()->{
                 String[] actions={android.provider.MediaStore.ACTION_PICK_IMAGES,Intent.ACTION_GET_CONTENT,Intent.ACTION_OPEN_DOCUMENT};

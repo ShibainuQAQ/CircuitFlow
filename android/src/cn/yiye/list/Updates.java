@@ -18,15 +18,15 @@ final class Updates {
     private boolean alive(){return !app.isFinishing()&&!app.isDestroyed();}
     private void say(String s){Toast.makeText(app,s,Toast.LENGTH_LONG).show();}
     private PackageInfo current()throws Exception{return app.getPackageManager().getPackageInfo(app.getPackageName(),PackageManager.GET_SIGNATURES);}
-    void daily(){
-        long elapsed=System.currentTimeMillis()-prefs().getLong("last",0);
-        if(!busy&&prefs().getBoolean("auto",true)&&(elapsed<0||elapsed>=86400000L))check(false);
+    private AlertDialog prompt;
+    void onOpen(){
+        if(!busy&&(prompt==null||!prompt.isShowing())&&prefs().getBoolean("auto",true))check(false);
     }
     void settings(){
         String v="";
         try{v=current().versionName;}catch(Exception ignored){}
         new AlertDialog.Builder(app).setTitle("软件更新 · "+v)
-          .setMultiChoiceItems(new String[]{"每天联网检查新版本"},new boolean[]{prefs().getBoolean("auto",true)},
+          .setMultiChoiceItems(new String[]{"每次打开应用时联网检查新版本"},new boolean[]{prefs().getBoolean("auto",true)},
               (d,i,on)->prefs().edit().putBoolean("auto",on).apply())
           .setPositiveButton("立即检查",(d,i)->check(true)).setNegativeButton("关闭",null).show();
     }
@@ -34,7 +34,6 @@ final class Updates {
         if(busy){manual|=requested;if(requested)say("正在检查或下载更新");return;}
         busy=true;manual=requested;
         if(requested)say("正在检查更新…");
-        prefs().edit().putLong("last",System.currentTimeMillis()).apply();
         new Thread(()->{
             Releases r=Releases.latest();
             app.runOnUiThread(()->{
@@ -48,7 +47,7 @@ final class Updates {
                     }
                 }catch(Exception e){return;}
                 if(!manual&&(!prefs().getBoolean("auto",true)||r.version.equals(prefs().getString("skip",""))))return;
-                new AlertDialog.Builder(app).setTitle("发现新版本 "+r.version)
+                prompt=new AlertDialog.Builder(app).setTitle("发现新版本 "+r.version)
                     .setMessage("本次更新\n"+r.notes+"\n\n下载后将校验安装包，由系统确认安装。")
                     .setPositiveButton("立即更新",(d,i)->download(r))
                     .setNeutralButton("跳过此版",(d,i)->prefs().edit().putString("skip",r.version).apply())

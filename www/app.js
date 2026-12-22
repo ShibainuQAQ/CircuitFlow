@@ -478,7 +478,7 @@ applyCompletions()
 try{sync();renderReminderNotice()}catch{toast('未能设置提醒，请重新打开应用')}
 
 const welcomeKey='circuitflow-hide-welcome'
-const appVersion='1.3.6'
+const appVersion='1.3.7'
 function contactLinks(){
   return `    <a href="mailto:shibainuqaq@gmail.com">shibainuqaq@gmail.com</a>
     <p>本项目已在 GitHub 和 Gitee 开源。欢迎访问下面的仓库，给项目点个 Star！</p>
@@ -550,10 +550,17 @@ showWelcome()
 
 resumeCloud()
 
-function dailyUpdate(){
-  if(!sheet.open&&!document.hidden&&navigator.onLine)native?.checkDaily?.()
+// One check per foreground session. A sheet or offline launch defers it.
+let updateDue=true
+function checkOnOpen(){
+  if(!updateDue||sheet.open||document.hidden||!navigator.onLine)return
+  updateDue=false
+  native?.checkOnOpen?.()
 }
-sheet.addEventListener('close',dailyUpdate)
-window.addEventListener('online',dailyUpdate)
-document.addEventListener('visibilitychange',dailyUpdate)
-dailyUpdate()
+sheet.addEventListener('close',checkOnOpen)
+window.addEventListener('online',checkOnOpen)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)updateDue=true
+  else checkOnOpen()
+})
+checkOnOpen()

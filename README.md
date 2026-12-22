@@ -2,7 +2,7 @@
 
 面向个人和团队的 Android 项目清单。自定义分组、跟踪进度、分配任务、记录费用，支持离线使用、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.3.6](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.7](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -46,7 +46,7 @@
 
 ## 版本更新
 
-从 1.3.1 开始，联网打开应用或回到前台时每天自动检查一次正式 Release。可在「项目 → 协作与备份 → 软件更新与自动检查」关闭自动检查或手动查询。只向 Gitee 和 GitHub 请求公开版本信息，不上传项目数据。启动时显示一次本版修复说明，独立于欢迎提示。反馈邮箱为 [shibainuqaq@gmail.com](mailto:shibainuqaq@gmail.com)。
+从 1.3.7 开始，每次启动应用或从后台回到前台时自动检查一次正式 Release。若有弹窗，关闭后检查。离线时等到前台联网再查。可在「项目 → 协作与备份 → 软件更新与自动检查」关闭自动检查或手动查询。只向 Gitee 和 GitHub 请求公开版本信息，不上传项目数据。启动时显示一次本版修复说明，独立于欢迎提示。反馈邮箱为 [shibainuqaq@gmail.com](mailto:shibainuqaq@gmail.com)。
 
 1.3.0 及更早版本需手动覆盖安装一次。下载后校验 SHA-256、包名、版本和签名，再由安卓系统确认安装。无需卸载。更新检查不依赖团队服务，应用关闭时不推送通知。
 
@@ -120,6 +120,7 @@ cd CircuitFlow
 node --test tests/core.test.cjs
 npm install --no-save --package-lock=false playwright-core@1.55.0
 node tests/welcome.cjs
+node tests/update-open.cjs
 node tests/ui.cjs
 node tests/reminders.cjs
 node tests/design.cjs
