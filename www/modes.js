@@ -75,8 +75,11 @@ function modeChoices(active, ready = {}) {
     <p class="mode-note">切换模式会保留本机数据。</p>
   </div>`
 }
-const PUBLIC_SERVICE='https://circuitflow-sync.shibainuqaq.workers.dev'
-const quickOrigin=()=>localStorage.getItem('cf-quick')||PUBLIC_SERVICE
+const PUBLIC_SERVICE='https://187.53.91.246'
+const quickOrigin=()=>{
+  const saved=localStorage.getItem('cf-quick')
+  return !saved||saved==='https://circuitflow-sync.shibainuqaq.workers.dev'?PUBLIC_SERVICE:saved
+}
 const selfOrigin=()=>localStorage.getItem('cf-self')||''
 function modesForm(){
   const saved=db.projects.filter(p=>localStorage.getItem(teamKey(p.id)))

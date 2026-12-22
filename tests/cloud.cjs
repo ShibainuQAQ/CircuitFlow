@@ -39,7 +39,7 @@ const proxy=process.env.CF_TEST_PROXY
    await act(p,'modes')
    if(process.env.PREVIEWS)await p.screenshot({path:'previews/modes.png'})
    await p.click('[data-id=quick]')
-   assert.equal(await p.inputValue('#endpoint'),'https://circuitflow-sync.shibainuqaq.workers.dev')
+   assert.equal(await p.inputValue('#endpoint'),'https://187.53.91.246')
    if(process.env.PREVIEWS)await p.screenshot({path:'previews/create.png'})
    if(base!==await p.inputValue('#endpoint')){await p.click('summary');await p.fill('#endpoint',live?base:'https://local-worker.invalid')}
    await p.fill('#newName','电赛 · 控制组');await p.fill('#nick','队长');await save(p)
@@ -49,6 +49,8 @@ const proxy=process.env.CF_TEST_PROXY
    a=await open()
    const b=await open(),c=await open()
    await create(a)
+   await a.evaluate(require('./sample.cjs'))
+   await sync(a)
    await act(a,'inviteUser')
    const qr=await a.locator('.inviteQr').screenshot(),code=await a.inputValue('#invite')
    await save(a)
@@ -105,7 +107,7 @@ const proxy=process.env.CF_TEST_PROXY
    assert.equal(await call(c,'','PUT',{box:'a'.repeat(48)}),403)
    await call(a,'cancel','POST',{})
    assert.deepEqual(errors,[])
-   console.log('PASS',live?'remote Worker':'local Wrangler + D1','三客户端，二维码图片解码、单次邀请、权限、离线恢复、并发冲突、跨队隔离、撤权后拒绝读写')
+   console.log('PASS',live?'remote service':'local Wrangler + D1','三客户端，二维码图片解码、单次邀请、权限、离线恢复、并发冲突、跨队隔离、撤权后拒绝读写')
  }finally{
    for(const p of [a,other])if(p&&await p.evaluate(()=>!!room?.access).catch(()=>false)){
      if(typeof await call(p,'','DELETE')!=='object')console.warn('测试团队清理未确认')

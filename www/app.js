@@ -440,12 +440,12 @@ const welcomeKey='circuitflow-hide-welcome'
 function showWelcome(){
   if(sheet.open)return
   const hidden=localStorage.getItem(welcomeKey)==='1'
-  const version='1.3.3'
+  const version='1.3.4'
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>普通项目和竞赛都能自定义进度分组。</li>
-    <li>新项目不再预填任务，已有分组和任务保持不变。</li></ul></div>`:''
+    <ul><li>新建团队默认连接香港同步服务。</li>
+    <li>已有团队仍连接原服务，原邀请码继续按原地址使用。</li></ul></div>`:''
   if(hidden){
     sheet.innerHTML='<section class="welcome">'+changes+'<button id="enterApp">我知道了</button></section>'
     $('#enterApp').onclick=()=>sheet.close()

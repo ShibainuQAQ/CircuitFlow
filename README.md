@@ -2,7 +2,7 @@
 
 面向个人和团队的 Android 项目清单。自定义分组、跟踪进度、分配任务、记录费用，支持离线使用、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.3.3](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.4](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
@@ -42,7 +42,9 @@
 
 ## 三种使用方式
 
-从「项目 → 协作与备份」进入。无需注册账号。新版默认连接 [Cloudflare 公共同步服务](https://circuitflow-sync.shibainuqaq.workers.dev/v2/status)，无需填写地址或管理口令。**发布测试中本机直连超时，使用已有系统代理后连通。** 暂不保证各地校园网可用。详见[网络、免费额度和一键部署](cloudflare/README.md)。[版本说明](CHANGELOG.md) · [安装、费用和安全说明](server/README.md)
+从「项目 → 协作与备份」进入。无需注册账号。1.3.4 起新团队默认使用[香港同步服务](https://187.53.91.246/v2/status)，无需填写地址或口令。公共服务上限 50 个团队，网络质量取决于当地线路。项目正文在设备上加密，服务器可见成员昵称、权限和访问来源。服务器保留最近 7 天的每日数据备份，重要项目请另行导出。
+
+旧团队仍连接原服务，更新不会自动迁移数据。1.3.3 用户也可在快捷协作高级设置中输入 `https://187.53.91.246` 创建新团队。已设置的其他自建地址继续生效。[Cloudflare 自主部署](cloudflare/README.md) · [版本说明](CHANGELOG.md) · [安装、费用和安全说明](server/README.md)
 
 | 使用方式 | 第一次使用 | 之后 |
 | --- | --- | --- |
