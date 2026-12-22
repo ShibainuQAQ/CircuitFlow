@@ -44,9 +44,9 @@ public class Check extends Instrumentation {
             require("true".equals(js("document.querySelector('.tick').click();document.querySelector('.done')!==null")),"Completion");
             js("document.querySelector('[data-act=undo]').click()");
             js("document.querySelector('[data-id=projects]').click();document.querySelector('[data-act=contest]').click();document.querySelector('#title').value='PCB '+Date.now();document.querySelector('.primary').click()");
-            require("3".equals(js("document.querySelectorAll('.track').length")),"Competition tracks: "+js("document.body.innerText"));
-            js("document.querySelector('.tick').click()");
-            require("true".equals(js("document.querySelector('.summary').innerText.includes('1/15')")),"Progress");
+            require("0".equals(js("document.querySelectorAll('.track').length")),"Competition tracks: "+js("document.body.innerText"));
+            js("taskForm();document.querySelector('#title').value='A\\nB';document.querySelector('.primary').click();document.querySelector('.tick').click()");
+            require("true".equals(js("document.querySelector('.summary').innerText.includes('1/2')")),"Progress");
             js("document.querySelector('.task').click();document.querySelector('#date').value='2099-08-20';document.querySelector('#time').value='12:30';document.querySelector('.primary').click()");
             require(new org.json.JSONArray(c.getSharedPreferences("alarms",0).getString("queue","[]")).length()==1,"UI alarm not scheduled");
             js("document.querySelector('.time').click();document.querySelector('#finish').click()");
@@ -66,6 +66,14 @@ public class Check extends Instrumentation {
                 if((note.getNotification().flags&Notification.FLAG_GROUP_SUMMARY)==0)tags.add(note.getTag());
             require(tags.size()==2&&tags.contains("test2")&&tags.contains("test3"),"Unexpected reminders "+tags);
             for(android.service.notification.StatusBarNotification note:notes)require(!"test1".equals(note.getTag()),"Cancelled notification");
+            for(android.service.notification.StatusBarNotification note:notes){
+                if("test2".equals(note.getTag()))note.getNotification().actions[1].actionIntent.send();
+                if("test3".equals(note.getTag()))note.getNotification().actions[0].actionIntent.send();
+            }
+            Thread.sleep(1200);
+            require("true".equals(js("JSON.parse(Yiye.reminderReport()).pending.some(t=>t.id==='test2'&&t.at>Date.now()+500000)")),"Snooze");
+            require("true".equals(js("JSON.parse(Yiye.reminderReport()).done.some(t=>t.id==='test3')")),"Complete");
+            js("Yiye.schedule('[]',false)");
             nm.cancelAll();
             b.putString("stream","PASS competition, UI alarm scheduling/cancellation, WebView, creation, completion, rescheduling and two background notifications");
             finish(Activity.RESULT_OK,b);

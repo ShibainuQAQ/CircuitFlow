@@ -96,7 +96,7 @@ function localForm(){
   }
   const contests=db.projects.filter(p=>p.tracks)
   infoSheet('本地模式',help('无需登录。项目保存在这台设备上。')+
-    actions([['exportLocal','备份与恢复'],['join','用邀请码加入项目']])+
+    actions([['exportLocal','备份与恢复'],['join','受邀加入项目']])+
     (native?.startRoom?help('同一 Wi-Fi 或热点下，选择要共享的项目。')+
       actions(contests.length?contests.map(p=>['lan','发起同网协作 · '+esc(p.title),p.id]):[['newProject','新建项目']]):help('请在安卓应用中发起同网协作。')))
 }

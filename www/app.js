@@ -4,6 +4,9 @@ const $=s=>document.querySelector(s)
 const sheet=$('#sheet'), native=window.Yiye
 const colors=['#377a62','#b77042','#5277a1','#9671a0','#bd5559','#85823a']
 const paths={
+  scan:'M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M3 12h18M8 8h2m4 8h2',
+  flag:'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+  users:'M15 20v-2a5 5 0 00-5-5H7a5 5 0 00-5 5v2M12 7a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0M16 4a3.5 3.5 0 010 7m1 3a5 5 0 015 5v1',
   plus:'M12 5v14M5 12h14',
   search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
   calendar:'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3M7.5 3v4m9-4v4M3 10h18M8 15h2',
@@ -47,13 +50,14 @@ function clearToast(){
 }
 function sync(request=false){
   if(!native)return
-  const list=alarms(alertTasks())
+  const list=native.reminderReport?alarmInput():alarms(alertTasks())
   if(!native.schedule(JSON.stringify(list),request && list.length>0))throw new Error('schedule')
 }
 function save(previous,request=false){
   try{localStorage.setItem(key,JSON.stringify(db))}
   catch{db=previous;toast('存储空间不足，未保存');return false}
   clearToast()
+  if(room?.team&&previous&&previous.identity?.[room.id]!==db.identity?.[room.id]){native?.watchTeam?.('');room.watched=null;watchAssignments(room)}
   try{sync(request)}catch{toast('提醒未能设置，请重新打开应用')}
   return true
 }
@@ -106,6 +110,7 @@ function render(){
     head.innerHTML=`<div class="bar">
     ${view==='project'?action('back','返回项目','back'):''}
     <h1>${esc(title)}</h1><span class="date">${sub}</span><div class="tools">
+    ${isDay?action('reminders','提醒设置','bell'):''}
     ${view==='project'?action('editProject','编辑项目','edit',project):action('search','搜索','search')}
     ${isDay?`<label class="icon">${icon('calendar')}<input id="jump" type="date" aria-label="选择日期" value="${date}"></label>`:''}
     </div></div>`
@@ -130,7 +135,7 @@ function group(name,n,extra=''){
 function row(t){
   const p=getProject(t.project)
   const showDate=t.date && (view!=='day'||t.date!==date)
-  const late=!t.done && t.date && (t.date<today || (t.time && timeOf(t)<Date.now()))
+  const late=!t.done && t.date && (t.date<today || (t.time && !t.previousDay && timeOf(t)<Date.now()))
   const meta=[]
   if(view!=='project' && p){
     const group=p.tracks?.find(g=>g.id===t.track)
@@ -143,7 +148,7 @@ function row(t){
   return `<div class="row ${t.done?'done':''}">
     <button class="tick" aria-label="${t.done?'恢复':'完成'} ${esc(t.title)}" data-act="tick" data-id="${t.id}"><span>${t.done?icon('check',16):''}</span></button>
     <button class="task" data-act="task" data-id="${t.id}"><span class="name">${esc(t.title)}</span>${meta.length?'<small>'+meta.join('')+'</small>':''}${!t.done&&t.next?'<small>下一步 · '+esc(t.next)+'</small>':''}</button>
-    ${t.time?`<button class="time ${late?'late':''}" data-act="task" data-id="${t.id}">${icon('bell',15)}${t.time}</button>`:''}
+    ${t.time?`<button class="time ${late?'late':''}" data-act="task" data-id="${t.id}">${icon('bell',15)}${t.previousDay?'前一天 ':''}${t.time}</button>`:''}
   </div>`
 }
 function empty(text,hint,act='add'){
@@ -162,8 +167,7 @@ function renderContent(){
   const content=$('#content')
   let html=''
   if(view==='projects'){
-    html=group('项目',db.projects.length,'<button data-act="contest">'+icon('plus',17)+'新建竞赛</button>')
-    html+=joinButton()
+    html=joinButton()+group('项目',db.projects.length)
     for(const p of db.projects){
       const tasks=db.tasks.filter(t=>t.project===p.id)
       const stats=progress(tasks)
@@ -178,7 +182,7 @@ function renderContent(){
         <span class="projectCount">${tasks.length?stats.done+' / '+tasks.length:'暂无任务'}<small class="${stats.blocked?'reason':''}">${stats.blocked?stats.blocked+' 项受阻':tasks.length?(stats.done===tasks.length?'全部完成':'剩余 '+(tasks.length-stats.done)+' 项'):''}</small></span>
         ${icon('right',15)}</button>`
     }
-    html+=db.projects.length?'<button class="inline" data-act="add">'+icon('plus',19)+'新建项目</button>':empty('还没有项目','新建项目')
+    if(!db.projects.length)html+=empty('还没有项目','')
   }else if(view==='project'&&getProject(project)?.tracks){
     html=workspace(getProject(project),db.tasks.filter(t=>t.project===project).sort(compare))
   }else{
@@ -194,16 +198,19 @@ function renderContent(){
     if(done.length)html+=`<button data-act="done" class="completed" aria-expanded="${showDone}">${icon(showDone?'down':'right',17)}已完成<span>${done.length}</span></button>`+(showDone?done.map(row).join(''):'')
   }
   content.innerHTML='<div id="notice"></div>'+html
-  statusChanged()
+  renderReminderNotice()
 }
-function statusChanged(){
+function renderReminderNotice(){
   const n=$('#notice')
   if(!n)return
   n.innerHTML=''
-  if(!alarms(alertTasks()).length)return
+  const report=alarmReport()
+  const missed=missedReminders(report)
+  if(missed.length)n.innerHTML=`<button data-act="missed">查看 ${missed.length} 项延迟提醒 ›</button>`
+  if(!(report?report.pending.length:alarms(alertTasks()).length))return
   const state=native?native.status():'web'
   const msgs={web:'浏览器预览仅在页面打开时提醒',disabled:'通知未开启，无法收到任务提醒',inexact:'如需准时提醒，请允许设置闹钟'}
-  if(msgs[state])n.innerHTML=`<button data-act="settings">${msgs[state]}${native?'　去设置':''}</button>`
+  if(msgs[state])n.innerHTML+=`<button data-act="settings">${msgs[state]}${native?'　去设置':''}</button>`
 }
 function openSheet(title,body,submit,trash,saveLabel='保存'){
   clearToast()
@@ -226,6 +233,7 @@ function projectForm(id,contest=false){
   const body=`${p?'':'<div class="types"><button type="button" id="normalType" aria-pressed="'+!contest+'">普通项目</button><button type="button" id="contestType" aria-pressed="'+contest+'">竞赛项目</button></div>'}
    <input id="title" maxlength="40" required placeholder="${contest?'竞赛名称或题目':'项目名称'}"  aria-label="项目名称" value="${esc(p?.title||'')}">
    ${contestFields(p)}
+   ${p?'':'<button class="alarmStatus" data-act="projectModes">协作与备份<span>创建团队或恢复备份 ›</span></button>'}
    <div class="palette">${colors.map((c,i)=>`<button type="button" data-color="${c}" aria-label="${['绿色','橙色','蓝色','紫色','红色','橄榄色'][i]}" aria-pressed="${c===color}" style="color:${c}"><b>${icon('check',18)}</b></button>`).join('')}</div>
    ${p?'<p>删除项目后，任务仍保留在全部清单中。</p>':''}`
   openSheet(p?'编辑项目':'新建项目',body,()=>{
@@ -275,10 +283,14 @@ function projectForm(id,contest=false){
 function taskForm(id){
   const t=getTask(id)
   const d=t?.date??(view==='day'?date:today)
+  const preset=t?'':defaultTime(d)
   const body=`${t?`<input id="title" required aria-label="任务名称" value="${esc(t.title)}">`:
   '<textarea id="title" required rows="2" aria-label="任务名称" placeholder="要做什么？可粘贴多行清单" enterkeyhint="next"></textarea>'}
   <div class="field">${icon('calendar',19)}日期<input type="date" id="date" aria-label="日期" value="${d}"></div>
-  <div class="field">${icon('bell',19)}提醒<label id="clock"><span></span><input type="time" id="time" aria-label="提醒时间" value="${t?.time||''}"></label>${action('clearTime','取消提醒','close')}</div>
+  <div class="field">${icon('bell',19)}提醒<label id="clock"><span></span><input type="time" id="time" aria-label="提醒时间" value="${t?.time||preset}"></label>${action('clearTime','取消提醒','close')}</div>
+  <div class="alarmOptions">
+    <button type="button" data-when="">不提醒</button><button type="button" data-when="09:00">当天 9:00</button><button type="button" data-when="20:00">前一天 20:00</button>
+  </div>
   <div class="field">${icon('folder',19)}项目<select id="project" aria-label="所属项目">
     <option value="">无项目</option>${db.projects.map(p=>`<option value="${p.id}" ${p.id===(t?.project??project)?'selected':''}>${esc(p.title)}</option>`).join('')}
     <option value="new">＋ 新建项目</option></select></div>
@@ -295,6 +307,8 @@ function taskForm(id){
     const titles=t?[$('#title').value.trim()]:lines($('#title').value)
     if(!titles[0])return error('请输入任务名称')
     const values={date:$('#date').value,time:$('#time').value,project:$('#project').value}
+    if(values.time&&$('#time').dataset.previous==='1')values.previousDay=true
+    else if(t?.previousDay)values.previousDay=false
     if(!values.date&&values.time)return error('请先选择提醒日期')
     if(!values.date&&view==='day')return error('请选择日期')
     const hasTracks=!!getProject(values.project)?.tracks
@@ -324,7 +338,8 @@ function taskForm(id){
         const option=new Option(newP.title,newP.id)
         $('#project').add(option,1);$('#project').value=newP.id;$('#newProject').hidden=true;setTracks()
       }
-      $('#title').value='';$('#time').value='';$('#blocker').value='';$('#next').value='';updateClock()
+      manual=false
+      $('#title').value='';$('#time').value=defaultTime($('#date').value);$('#time').dataset.previous=localStorage.getItem('alarmDefault')==='previous'?'1':'0';$('#blocker').value='';$('#next').value='';updateClock()
       $('#hint').textContent='已添加 '+titles.length+' 项，可继续输入'
       error('');$('#title').focus()
     }else{
@@ -350,7 +365,17 @@ function taskForm(id){
     $('#newProject').hidden=e.target.value!=='new'
     if(!$('#newProject').hidden)$('#newProject').focus()
   }
-  $('#time').onchange=updateClock
+  const clock=$('#time')
+  clock.dataset.previous=t?.previousDay||preset&&localStorage.getItem('alarmDefault')==='previous'?'1':'0'
+  let manual=!!t
+  const selectTime=(v,prior)=>{clock.value=v;clock.dataset.previous=prior?'1':'0';updateClock()}
+  clock.onchange=()=>{manual=true;selectTime(clock.value,false)}
+  $('#date').onchange=()=>{
+    if(!manual)selectTime(defaultTime($('#date').value),localStorage.getItem('alarmDefault')==='previous')
+  }
+  for(const button of sheet.querySelectorAll('[data-when]'))button.onclick=()=>{
+    manual=true;selectTime(button.dataset.when,button.dataset.when==='20:00')
+  }
   updateClock()
   deleting=()=>{
     sheet.close()
@@ -359,7 +384,9 @@ function taskForm(id){
 }
 function updateClock(){
   const value=$('#time').value
-  $('#clock span').textContent=value||'设置时间'
+  const prior=$('#time').dataset.previous==='1'
+  $('#clock span').textContent=value?(prior?'前一天 ':'')+value:'自定时间'
+  for(const b of sheet.querySelectorAll('[data-when]'))b.setAttribute('aria-pressed',!value?!b.dataset.when:b.dataset.when===value&&prior===(value==='20:00'))
   $('[data-act=clearTime]').hidden=!value
 }
 const isBusy=()=>sheet.open&&sheet.querySelector('form')?.dataset.busy
@@ -378,10 +405,14 @@ function back(){
   return true
 }
 window.handleBack=back
-window.statusChanged=statusChanged
+window.statusChanged=resumeReminders
 window.openReminder=id=>{
   if(sheet.open)sheet.close()
-  if(getTask(id)){go('all');taskForm(id)}
+  if(id.startsWith('_due')&&getProject(id.slice(4)))go('project',id.slice(4))
+  else if(id==='_team')go('projects')
+  else if(getTask(id)){go('all');taskForm(id)}
+  else if(id==='_test')reminderForm()
+  else go('projects')
 }
 document.addEventListener('click',e=>{
   if(isBusy())return
@@ -396,6 +427,9 @@ document.addEventListener('click',e=>{
     case 'search':go('search');break
     case 'back':back();break
     case 'project':go('project',id);break
+    case 'projectModes':
+      if(!$('#title').value.trim()&&!$('#deadline').value||confirm('离开后不会保存已填的项目，继续进入协作与备份？'))modesForm()
+      break
     case 'contest':projectForm(null,true);break
     case 'track':selectedTrack=id;showDone=true;renderContent();break
     case 'newTrack':trackForm();break
@@ -410,7 +444,9 @@ document.addEventListener('click',e=>{
     }
     case 'done':showDone=!showDone;renderContent();break
     case 'cancel':sheet.close();break
-    case 'clearTime':$('#time').value='';updateClock();break
+    case 'reminders':reminderForm();break
+    case 'missed':missedForm();break
+    case 'clearTime':sheet.querySelector('[data-when]').click();break
     case 'delete':deleting();break
     case 'undo':undo?.();break
     case 'settings':native?.settings();break
@@ -424,6 +460,7 @@ function refresh(){
     if(date===today)date=day()
     today=day();render()
   }
+  if(native?.hasCompletions?.()&&!document.hidden)applyCompletions()
   if(!native){
     const due=alarms(alertTasks(),lastCheck).filter(a=>a.at<=now)
     if(due.length)toast('提醒 · '+due.map(a=>a.title).join('、'))
@@ -434,18 +471,19 @@ function refresh(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 setInterval(refresh,3000)
 render()
-try{sync()}catch{toast('未能设置提醒，请重新打开应用')}
+applyCompletions()
+try{sync();renderReminderNotice()}catch{toast('未能设置提醒，请重新打开应用')}
 
 const welcomeKey='circuitflow-hide-welcome'
 function showWelcome(){
   if(sheet.open)return
   const hidden=localStorage.getItem(welcomeKey)==='1'
-  const version='1.3.4'
+  const version='1.3.5'
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>新建团队默认连接香港同步服务。</li>
-    <li>已有团队仍连接原服务，原邀请码继续按原地址使用。</li></ul></div>`:''
+    <ul><li>提醒支持补发、稍后提醒和从通知标记完成。</li>
+    <li>项目页可直接接受邀请，新团队默认使用香港同步服务。</li></ul></div>`:''
   if(hidden){
     sheet.innerHTML='<section class="welcome">'+changes+'<button id="enterApp">我知道了</button></section>'
     $('#enterApp').onclick=()=>sheet.close()

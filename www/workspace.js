@@ -221,7 +221,7 @@ function recordChanges(prev){
           if(x.done!==a?.done&&a)details.push(x.done?'已完成':'恢复待办')
           if(!x.done&&(x.phase||'')!==(a?.phase||''))details.push(x.phase||'待办')
           if((x.blocker||'')!==(a?.blocker||''))details.push(x.blocker?'受阻 · '+x.blocker:'解除受阻')
-          if((x.date||'')!==(a?.date||'')||(x.time||'')!==(a?.time||''))details.push(x.date?x.date+' '+(x.time||''):'取消排期')
+          if((x.date||'')!==(a?.date||'')||(x.time||'')!==(a?.time||'')||!!x.previousDay!==!!a?.previousDay)details.push(x.date?x.date+' '+(x.previousDay?'前一天 ':'')+(x.time||''):'取消排期')
           if(x.next&&x.next!==a?.next)details.push('下一步 · '+x.next)
         }
         if(key==='items')details.push('¥'+Ledger.money(Ledger.amount(x)),Ledger.states[x.state])

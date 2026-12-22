@@ -630,3 +630,48 @@ fieldset input{appearance:auto;accent-color:var(--green);width:18px;height:18px;
 .timeline h3{font-size:15px;margin:12px 0 16px;font-weight:600}
 .timeline .history:has(+h3)::before{display:none}
 .timeline .history:has(+h3){padding-bottom:4px}
+
+.homeTop{margin:0 0 6px}
+.joinCta{
+  width:100%;min-height:62px;gap:12px;padding:10px 16px;
+  background:var(--green);color:#fff;border-radius:9px;
+  text-align:left;justify-content:flex-start
+}
+.joinCta>svg:first-child{width:38px;height:38px;padding:9px;border-radius:50%;background:#ffffff22}
+.joinText{flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:2px}
+.joinText b{font-size:16px;font-weight:650}
+.joinText small{font-size:13px;color:#ffffffde}
+.joinCta>svg:last-child{color:#ffffffa0}
+
+.homeList{display:flex;margin-top:14px;border-bottom:1px solid var(--line)}
+.homeItem{flex:1;min-width:0;flex-direction:column;gap:6px;min-height:62px;padding:9px 2px 7px;font-size:13px;font-weight:550;color:var(--ink)}
+.homeItem>svg{color:var(--fog)}
+.homeItem+.homeItem{border-left:1px solid var(--line)}
+.homeItem b{font-weight:550;font-size:13px}
+
+@media(max-width:365px){
+  .homeItem{min-height:56px;padding:7px 0 5px;font-size:12px;gap:5px}
+  .homeItem b{font-size:12px}
+}
+
+.homeItem>svg{color:var(--green)}
+.homeList{padding-bottom:11px;margin-top:10px}
+.joinText{display:flex}
+.homeTop{margin-top:14px}
+.alarmOptions,.remindTest{display:flex;gap:6px;align-items:center}
+.alarmOptions button{flex:1 1 auto;font-size:13px;color:var(--fog)}
+.alarmOptions button[aria-pressed=true]{color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:5px}
+.remindHead{padding:18px 0 14px;border-bottom:1px solid var(--line)}
+.remindHead strong{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}
+.remindTest{margin-top:16px;gap:10px}
+.remindTest button{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--green)}
+.remindTest button:first-child{background:var(--green);color:white}
+.alarmStatus{width:100%;justify-content:space-between;border-bottom:1px solid var(--line);min-height:50px}
+.alarmStatus span,#alarmFeedback{color:var(--green);font-size:14px}
+.alarmStatus span.warn{color:var(--red)}
+#alarmFeedback:not(:empty){padding-top:10px}
+@media(max-width:365px){header .tools .icon{width:38px}header h1{font-size:23px}.alarmOptions button{font-size:12px}}
+.alarmStatus b{text-align:left;overflow-wrap:anywhere;flex:1;font-weight:500;padding-right:12px}
+
+div.alarmStatus{display:flex;align-items:center}
+div.alarmStatus span{color:var(--fog)}

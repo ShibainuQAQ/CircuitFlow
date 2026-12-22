@@ -36,7 +36,7 @@
       tasks:array(p.tasks,x=>{
         requireValue(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(text(x.time)))
         return {...title(x),project:p.id,track:ref(x.track),owner:ref(x.owner),date:date(x.date),
-          time:x.time||'',done:!!x.done,phase:text(x.phase||''),blocker:text(x.blocker||''),next:text(x.next||'')}
+          time:x.time||'',...(x.previousDay===true&&x.time?{previousDay:true}:{}),done:!!x.done,phase:text(x.phase||''),blocker:text(x.blocker||''),next:text(x.next||'')}
       }),
       members:array(p.members||[],x=>({...title(x),role:text(x.role||'')})),
       items:array(p.items||[],x=>{

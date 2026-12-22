@@ -296,10 +296,21 @@ public final class MainActivity extends Activity {
             }
             return true;
         }
-        @JavascriptInterface public void settings(){
+        @JavascriptInterface public boolean hasCompletions(){return Reminders.prefs(MainActivity.this).getBoolean("actions",false);}
+        @JavascriptInterface public boolean watchTeam(String config){return TeamCheck.configure(MainActivity.this,config);}
+        @JavascriptInterface public String reminderReport(){
+            try{return Reminders.report(MainActivity.this);}catch(Exception e){return "";}
+        }
+        @JavascriptInterface public boolean testReminder(boolean later){
+            if(!Reminders.allowed(MainActivity.this))return false;
+            try{Reminders.test(MainActivity.this,later);return true;}catch(Exception e){return false;}
+        }
+        @JavascriptInterface public void settings(){ reminderSettings(status()); }
+        @JavascriptInterface public void reminderSettings(String which){
             runOnUiThread(()->{
                 Uri pkg=Uri.parse("package:"+getPackageName());
-                Intent intent="inexact".equals(status()) && Build.VERSION.SDK_INT>=31
+                Intent intent="battery".equals(which)?new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,pkg):
+                    "inexact".equals(which) && Build.VERSION.SDK_INT>=31
                     ?new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,pkg)
                     :new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());
                 try{startActivity(intent);}

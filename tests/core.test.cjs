@@ -28,3 +28,10 @@ test('逾期未完成保留在今天，未来日期不混入，勾选后从今�
  assert.ok(matches(a,'project','','a',''))
  assert.ok(matches(a,'search','','','a'))
 })
+
+test('提前一天提醒不移动日程日期，支持跨年',()=>{
+ const task={...a,date:'2027-01-01',time:'20:00',previousDay:true}
+ assert.equal(timeOf(task),new Date('2026-12-31T20:00').getTime())
+ assert.ok(matches(task,'day','2027-01-01','','','2026-12-31'))
+ assert.equal(alarms([task],timeOf(task)).length,0)
+})

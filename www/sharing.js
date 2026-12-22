@@ -3,7 +3,15 @@
 // Each guest retains its last shared snapshot for a three-way merge on reconnect.
 let room=null, pending=null
 function joinButton(){
-  return bar(tool('join','用邀请码加入项目'),tool('modes','协作与备份'))
+  return `<section class="homeTop" aria-label="项目入口">
+    <button class="joinCta" data-act="join">${icon('scan',23)}
+      <span class="joinText"><b>受邀加入项目</b><small>扫码、从相册选图或输入邀请码</small></span>${icon('right',19)}
+    </button>
+    <div class="homeList">
+      ${[['add','plus','新建项目'],['contest','flag','新建竞赛'],['modes','users','协作与备份']].map(([act,glyph,text])=>
+        `<button class="homeItem" data-act="${act}">${icon(glyph,21)}<b>${text}</b></button>`).join('')}
+    </div>
+  </section>`
 }
 function snapshot(id){
   const p=getProject(id)
@@ -22,6 +30,7 @@ function stopSharing(){
   if(room?.host)native.stopRoom()
   if(room?.cloud)localStorage.removeItem(sessionKey)
   if(room?.team)localStorage.removeItem('cf-active')
+  native?.watchTeam?.('')
   room=null
   if(pending)pending.resolve({})
   pending=null
@@ -49,7 +58,7 @@ function shareForm(){
   modesForm()
 }
 function lanForm(){
-  openSheet('同网协作',help('连接同一 Wi-Fi 或热点。队长点「发起」，队员在项目页点「用邀请码加入项目」。请仅与可信队员分享。')+
+  openSheet('同网协作',help('连接同一 Wi-Fi 或热点。队长点「发起」，队员在项目页点「受邀加入项目」。请仅与可信队员分享。')+
     help('只共享本项目的任务、队员、物料、链接和记录。队员可查看与编辑。保持应用在前台以接收更新。')+
     '<button type="button" class="manage" id="useCode">已有邀请码，加入协作</button>',()=>{
     try{snapshot(project)}catch{return error('数据超出共享限制')}
@@ -205,13 +214,15 @@ async function pollRoom(r){
     if(!r.connected&&r.cloud&&!r.team){r.owner=await vaultGet(ownerKey(r));await rememberRoom(r);r.connected=true}
     if(first||r.joining){r.joining=false;go('project',r.id);changeSection('people');toast('已加入，请选择本机身份')}
     if(r.team){
+      applyCompletions()
+      watchAssignments(r)
       r.delay=previousRev!==r.rev?6000:Math.min(60000,(r.delay||6000)*2)
       r.due=Date.now()+r.delay
     }
     statusRoom(r,'已同步 '+clockText())
   }catch(err){
     if(room!==r)return
-    if(r.team&&err.status===403){r.denied=true;r.role='';r.users=[]}
+    if(r.team&&err.status===403){native?.watchTeam?.('');r.watched=null;r.denied=true;r.role='';r.users=[]}
     if(!r.id){stopSharing();toast(err.message)}
     else{
       if(r.team){

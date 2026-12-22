@@ -18,7 +18,7 @@
     return (d.slice(0,4)===today.slice(0,4)?'':d.slice(0,4)+'年')+Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日'
   }
   function timeOf(t) {
-    return t.date && t.time ? new Date(t.date+'T'+t.time+':00').getTime() : 0
+    return t.date && t.time ? new Date((t.previousDay?shift(t.date,-1):t.date)+'T'+t.time+':00').getTime() : 0
   }
   function alarms(tasks,now=Date.now()) {
     return tasks.filter(t=>!t.done && timeOf(t)>now)

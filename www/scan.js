@@ -9,7 +9,7 @@ function inviteView(code){
   }catch(_){}
 
   return '<div class="inviteView">'+
-    help('邀请码 24 小时内可用一次。请私发给队员，勿公开。对方可在「项目 → 用邀请码加入项目」中扫码或粘贴。')+
+    help('邀请码 24 小时内可用一次。请私发给队员，勿公开。对方可在「项目 → 受邀加入项目」中扫码或粘贴。')+
     (qr?
       '<div class="inviteQr" role="img" aria-label="邀请码二维码">'+qr+'</div>':
       help('二维码生成失败，可复制邀请码让队员粘贴加入。'))+
