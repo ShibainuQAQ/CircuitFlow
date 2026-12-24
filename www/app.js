@@ -478,7 +478,7 @@ applyCompletions()
 try{sync();renderReminderNotice()}catch{toast('未能设置提醒，请重新打开应用')}
 
 const welcomeKey='circuitflow-hide-welcome'
-const appVersion='1.3.7'
+const appVersion='1.3.8'
 function contactLinks(){
   return `    <a href="mailto:shibainuqaq@gmail.com">shibainuqaq@gmail.com</a>
     <p>本项目已在 GitHub 和 Gitee 开源。欢迎访问下面的仓库，给项目点个 Star！</p>
@@ -516,8 +516,8 @@ function showWelcome(){
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>新增设置，集中管理提醒、协作和更新。</li>
-    <li>可重开欢迎页、联系作者或查看源码。</li></ul></div>`:''
+    <ul><li>界面视觉与文案进一步精简，日常与课堂使用更清爽。</li>
+    <li>增强服务端与客户端并发防护，支持教学多同学稳定协作。</li></ul></div>`:''
   if(hidden){
     sheet.innerHTML='<section class="welcome">'+changes+contactLinks()+action('preferences','设置','gear')+'<button id="enterApp">我知道了</button></section>'
     bindContactLinks()

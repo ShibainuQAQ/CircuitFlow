@@ -2,7 +2,7 @@
 
 面向个人和团队的 Android 项目清单。自定义分组、跟踪进度、分配任务、记录费用，支持离线使用、同网协作、公共同步服务和自主部署。
 
-**[下载安卓安装包 v1.3.7](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
+**[下载安卓安装包 v1.3.8](./一页清单.apk?raw=true)** · [部署异地同步服务](server/README.md) · [GitHub](https://github.com/ShibainuQAQ/CircuitFlow) · [Gitee](https://gitee.com/shibainu1145/circuit-flow)
 
 <p>
   <img src="previews/competition.png" alt="竞赛进度，显示各组完成数和等待打样的任务" width="31%">
