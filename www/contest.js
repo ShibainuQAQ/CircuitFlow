@@ -21,7 +21,7 @@ function contestPage(p,tasks){
     const list=tasks.filter(t=>t.owner===memberFilter)
     return bar(tool('clearMember','全部分组'),tool('member','编辑队员',memberFilter))+
       group(esc(person(p,memberFilter)),list.length)+
-      (list.sort((a,b)=>Number(a.done)-Number(b.done)).map(row).join('')||help('还没有分配任务。点右下角加号直接为这位队员添加。'))
+      (list.sort((a,b)=>Number(a.done)-Number(b.done)).map(row).join('')||help('点右下角加号为队员添加任务。'))
   }
   const tracks=p.tracks.slice()
   if(tasks.some(t=>!p.tracks.some(track=>t.track===track.id)))tracks.push({id:'other',title:'未分组'})

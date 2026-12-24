@@ -6,7 +6,7 @@ files = 'install.sh server.mjs teams.mjs compose.yaml Dockerfile .dockerignore C
 raw = io.BytesIO()
 with tarfile.open(fileobj=raw, mode='w') as archive:
     for name in files:
-        data = (root/'server'/name).read_bytes()
+        data = (root/'server'/name).read_bytes().replace(b'\r\n', b'\n')
         info = tarfile.TarInfo(name)
         info.size = len(data)
         archive.addfile(info, io.BytesIO(data))
@@ -28,7 +28,7 @@ CF_INSTALL
 """ % (payload, hashlib.sha256(bundle).hexdigest())
 prefix, end = script.rsplit('DOMAIN POLICY', 1)
 js = 'function installCommand(domain,policy){\n  return '+json.dumps(prefix)+'+domain+" "+policy+'+json.dumps(end)+'\n}\n'
-(root/'www/installer.js').write_text(js)
+(root/'www/installer.js').write_text(js, encoding='utf-8', newline='\n')
 dest = root/'build/delivery'
 dest.mkdir(exist_ok=True, parents=True)
 with zipfile.ZipFile(dest/'CircuitFlow-Sync-1.2.zip','w',zipfile.ZIP_DEFLATED) as z:

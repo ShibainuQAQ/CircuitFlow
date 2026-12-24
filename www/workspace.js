@@ -60,7 +60,7 @@ function bills(p){
     (items.length?`<div class="payments" role="table" aria-label="垫付汇总"><div class="paymentsHead" role="row"><span role="columnheader">垫付人</span><span role="columnheader">垫付金额</span><span role="columnheader">待收款</span></div>${subtotals}</div>`:'')+
     bar(tool('bill',icon('plus',17)+'记一笔'),rows.length?tool('csv',billFilter===''?'导出全部 CSV':'导出筛选 CSV'):'')+
     (items.length?bar('采购明细',`<select aria-label="筛选报销状态" id="billFilter">${options([['','全部状态 ▾'],...Ledger.states.map((s,i)=>[i,s])],billFilter)}</select>`):'')+
-    (rows.length?rows.map(x=>entry('bill',x.id,x.title+(x.spec?' · '+x.spec:''),[x.date.slice(5).replace('-','/'),person(p,x.payer),'¥'+Ledger.unit(x.units)+' × '+x.qty].filter(Boolean).join(' · '),yuan(Ledger.amount(x)),Ledger.states[x.state],['waiting','','settled',''][x.state])).join(''):help(items.length?'没有符合条件的物料。':'记录采购和其他支出。随时可导出含垫付人、票据号和报销状态的明细。'))
+    (rows.length?rows.map(x=>entry('bill',x.id,x.title+(x.spec?' · '+x.spec:''),[x.date.slice(5).replace('-','/'),person(p,x.payer),'¥'+Ledger.unit(x.units)+' × '+x.qty].filter(Boolean).join(' · '),yuan(Ledger.amount(x)),Ledger.states[x.state],['waiting','','settled',''][x.state])).join(''):help(items.length?'没有符合条件的物料。':'记录支出并导出报销明细。'))
 }
 function billForm(id){
   const p=current(),x=p.items?.find(v=>v.id===id)
@@ -118,7 +118,7 @@ function team(p,tasks){
   html+=members.map(m=>{
     const list=tasks.filter(t=>t.owner===m.id),stats=progress(list)
     return entry('assignment',m.id,m.title,m.role||'队员',stats.done+' / '+list.length+' 完成',stats.blocked?stats.blocked+' 项受阻':'查看分工',stats.blocked?'waiting':'',Array.from(m.title)[0]||'·')
-  }).join('')||help('添加队员后，点任务标题分配负责人。选定本机身份后，只提醒自己负责和未分配的事项。')
+  }).join('')||help('添加队员后，点任务标题分配负责人。')
   html+=bar('代码与资料',tool('link',icon('plus',17)+'添加链接'))
   html+=(p.links||[]).map(x=>`<div class="linkline">${entry('visit',x.id,x.title,x.url,'↗')}${action('link','编辑链接','edit',x.id)}</div>`).join('')||help('可保存 GitHub、Gitee、文档等多个 HTTPS 链接。')
   return html
@@ -167,7 +167,7 @@ function journal(p){
       const heading=date===previousDate?'':'<h3>'+esc(label(date))+'</h3>'
       previousDate=date
       return `${heading}<article class="history${h.manual?' is-manual':''}"><time datetime="${d.toISOString()}">${d.toTimeString().slice(0,5)}</time><div>${esc(h.text)}<small>${h.manual?'手记 · ':''}${esc(h.author)}</small></div></article>`
-    }).join('')}</div>`:help(manualOnly?'暂无手记。可以记录测试数据、遇到的问题和下一步安排。':'任务变化会自动记录，也可以写下测试数据、遇到的问题和下一步安排。'))
+    }).join('')}</div>`:help(manualOnly?'可记录测试数据、问题和计划。':'自动记录任务变化，也可补充测试手记。'))
 }
 function noteForm(){
   const p=current()

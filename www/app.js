@@ -516,8 +516,8 @@ function showWelcome(){
   const fresh=localStorage.getItem('cf-changes')!==version
   if(hidden&&!fresh)return
   const changes=fresh?`<div class="changes"><strong>v${version} · 本次更新</strong>
-    <ul><li>新增设置，可管理提醒、协作和软件更新。</li>
-    <li>设置中可重新开启欢迎页、联系作者和访问开源仓库。</li></ul></div>`:''
+    <ul><li>新增设置，集中管理提醒、协作和更新。</li>
+    <li>可重开欢迎页、联系作者或查看源码。</li></ul></div>`:''
   if(hidden){
     sheet.innerHTML='<section class="welcome">'+changes+contactLinks()+action('preferences','设置','gear')+'<button id="enterApp">我知道了</button></section>'
     bindContactLinks()
@@ -529,7 +529,7 @@ function showWelcome(){
   sheet.innerHTML=`<section class="welcome" aria-labelledby="welcomeHeading">
     <h2 id="welcomeHeading"><img width="32" height="32" src="mark.svg" alt="">感谢使用一页清单${action('preferences','设置','gear')}</h2>
     ${changes}
-    <p>本项目为初期实验版本，感谢各位的使用！如有建议，欢迎给作者的 Gmail 邮箱留言：</p>
+    <p>欢迎通过邮件反馈建议。</p>
     ${contactLinks()}
     <label><input type="checkbox" id="hideWelcome">以后不再显示</label>
     <button id="enterApp" autofocus>我知道了</button>

@@ -18,19 +18,28 @@ async function serve(req,db,reply){
   if(!m)return reply(404)
   const [,id,op]=m
   const auth=/^Bearer ([\w-]{32})$/.exec(req.headers.get('Authorization')||'')?.[1]
-  if(id&&!auth)return reply(403)
+  const bucket=(await hash(req.headers.get('CF-Connecting-IP')||'local')).slice(0,2)
+  const minute=Math.floor(Date.now()/60000)
+  async function hit(kind){
+    const row=await db.prepare('INSERT INTO quota(slot,minute,hits) VALUES(?,?,1) ON CONFLICT(slot) DO UPDATE SET hits=CASE WHEN minute=excluded.minute THEN hits+1 ELSE 1 END, minute=excluded.minute RETURNING hits').bind(kind+bucket,minute).first()
+    return row.hits
+  }
+  const failures=await db.prepare('SELECT hits FROM quota WHERE slot=? AND minute=?').bind('fail'+bucket,minute).first()
+  if(failures?.hits>=30)return reply(429)
+  const denied=async()=>reply(await hit('fail')>30?429:403)
+  if(id&&!auth)return denied()
   if(!id&&method!=='POST'||op&&method!=='POST')return reply(405)
-  if(!id||op==='join'){
-    const slot=(op||'create')+(await hash(req.headers.get('CF-Connecting-IP')||'local')).slice(0,2)
-    const row=await db.prepare('INSERT INTO quota(slot,minute,hits) VALUES(?,?,1) ON CONFLICT(slot) DO UPDATE SET hits=CASE WHEN minute=excluded.minute THEN hits+1 ELSE 1 END, minute=excluded.minute RETURNING hits').bind(slot,Math.floor(Date.now()/60000)).first()
-    if(row.hits>(id?30:6))return reply(429)
+  if(!id||op==='join'||op==='invite'){
+    if(await hit(op||'create')>(id?30:6))return reply(429)
   }
   let b={}
   if(method==='POST'||method==='PUT'){
     const size=Number(req.headers.get('Content-Length')||0)
     if(size>(op?4096:maximum+1024))return reply(413)
-    if(!size)return reply(400)
-    try{b=await req.json()}catch{return reply(400)}
+    const text=await req.text()
+    if(!text)return reply(400)
+    if(new TextEncoder().encode(text).length>(op?4096:maximum+1024))return reply(413)
+    try{b=JSON.parse(text)}catch{return reply(400)}
     if(!b||typeof b!=='object')return reply(400)
   }
   if((!id||op==='join')&&(typeof b.name!=='string'||!b.name.trim()||b.name.length>24||/[\x00-\x1f]/.test(b.name)))return reply(400)
@@ -50,12 +59,12 @@ async function serve(req,db,reply){
     const sql=schema+(read?',CASE WHEN rev=? THEN NULL ELSE box END AS box':'')+' FROM teams WHERE id=?'
     const ver=method==='GET'&&/^"\d+"$/.test(cached)?Number(cached.slice(1,-1)):-1
     const t=await db.prepare(sql).bind(...(read?[ver,id]:[id])).first()
-    if(!t)return reply(403)
+    if(!t)return denied()
     t.users=JSON.parse(t.users)
     t.invites=JSON.parse(t.invites).filter(i=>i.until>Date.now())
     let u=t.users.find(x=>x.hash===digest),extra={},set='',args=[]
     if(op==='join'){
-      if(!t.invites.some(i=>i.hash===digest))return reply(403)
+      if(!t.invites.some(i=>i.hash===digest))return denied()
       if(t.users.length>=40)return reply(507)
       const access=token()
       u=await member(b.name,'member',access)
@@ -63,7 +72,7 @@ async function serve(req,db,reply){
       t.invites=t.invites.filter(i=>i.hash!==digest)
       extra={access,box:t.box}
     }else{
-      if(!u)return reply(403)
+      if(!u)return denied()
       const owner=u.role==='owner',admin=owner||u.role==='admin'
       if(method==='GET')return reply(200,{...info(t,u),...(t.box?{box:t.box}:{})})
       if(method==='DELETE'&&owner){
@@ -76,7 +85,7 @@ async function serve(req,db,reply){
       }else if(op==='leave'&&!owner){
         t.users=t.users.filter(x=>x!==u)
         t.invites=t.invites.filter(i=>i.by!==u.id)
-      }else if(!admin)return reply(403)
+      }else if(!admin)return denied()
       else if(op==='invite'){
         if(t.invites.length>=30)return reply(429)
         extra={invite:token(),expires:Date.now()+86400000}
@@ -91,13 +100,13 @@ async function serve(req,db,reply){
         set=',box=backup,backup=box,backupAt=?,rev=rev+1';args=[t.backupAt]
       }else if(op==='role'||op==='remove'){
         const v=t.users.find(x=>x.id===b.id)
-        if(!v||v.role==='owner'||(!owner&&v.role!=='member'))return reply(403)
+        if(!v||v.role==='owner'||(!owner&&v.role!=='member'))return denied()
         if(op==='role'){
-          if(!owner||!['admin','member'].includes(b.role))return reply(403)
+          if(!owner||!['admin','member'].includes(b.role))return denied()
           v.role=b.role
         }else t.users=t.users.filter(x=>x!==v)
         t.invites=t.invites.filter(i=>i.by!==v.id)
-      }else return reply(403)
+      }else return denied()
     }
     const result=await db.prepare('UPDATE teams SET serial=serial+1,users=?,invites=?'+set+' WHERE id=? AND serial=?')
       .bind(JSON.stringify(t.users),JSON.stringify(t.invites),...args,id,t.serial).run()
@@ -108,9 +117,9 @@ async function serve(req,db,reply){
 export default {
   async fetch(req,env){
     const origin=req.headers.get('Origin')
-    const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://yiye.invalid',
+    const headers={'X-Content-Type-Options':'nosniff','Access-Control-Expose-Headers':'Retry-After','Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://yiye.invalid',
       'Access-Control-Allow-Headers':'Authorization, Content-Type, If-Match, If-None-Match','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Max-Age':'86400'}
-    const reply=(status,body={})=>new Response(status===204?null:JSON.stringify(body),{status,headers})
+    const reply=(status,body={})=>new Response(status===204?null:JSON.stringify(body),{status,headers:status===429?{...headers,'Retry-After':'60'}:headers})
     if(origin&&origin!==headers['Access-Control-Allow-Origin'])return reply(403)
     try{
       try{return await serve(req.clone(),env.DB,reply)}

@@ -53,7 +53,7 @@ curl -fsS https://sync.example.org/health
 - 不同事项独立合并。同一事项两边都有改动时，逐项选择本机或对方版本。保留整条事项，包括负责人、日期等字段。各自已有的操作记录仍保留。
 - 新版使用设备凭据。队长可设管理员、移除设备、恢复或删除团队。管理员可邀请、撤销自己的未用邀请、移除普通成员、备份。普通成员可编辑项目并退出。所有设备可编辑任务、人员、物料及记录，记录不具备防篡改审计能力。本机身份可自选，不能授予设备权限。
 - 邀请限用一次，有效期 24 小时，包含解密密钥，务必私发。每队至多 40 台设备、30 个待用邀请。服务保存访问令牌摘要、设备昵称、角色及密文版本等元数据。项目正文用 AES-GCM 在手机加密。[Android Keystore](https://developer.android.com/privacy-and-security/keystore) 保护设备凭据。本地工作清单仍保存在应用私有空间。移除设备不能抹去已下载副本或轮换既有项目密钥。服务失陷时应新建团队更换密钥。
-- 新版创建默认要求口令。手动部署可在 .env 中设置 `QUICK_CREATE=1` 和 `MAX_TEAMS=50` 后执行 `docker compose up -d`。同一来源每分钟最多尝试创建和加入共 12 次。仅在可信反代覆盖转发头时启用 TRUST_PROXY。公网请限制来源、流量和请求速率。旧版 /v1 共享仍需口令，使用可重复邀请码，不受新版团队数和设备权限控制，入口在竞赛「团队 → 协作同步 → 自主部署 → 高级设置」。
+- 新版创建默认要求口令。手动部署可在 .env 中设置 `QUICK_CREATE=1` 和 `MAX_TEAMS=50` 后执行 `docker compose up -d`。默认按来源 IP 和团队分级限流（详见文末「教学与多用户防护参数」）。仅在可信反代覆盖转发头时启用 TRUST_PROXY。公网请限制来源、流量和请求速率。旧版 /v1 共享仍需口令，使用可重复邀请码，不受新版团队数和设备权限控制，入口在竞赛「团队 → 协作同步 → 自主部署 → 高级设置」。
 - 每个数据目录只运行一个服务实例，单次请求上限 3 MB。每队保存当前密文和最多一份手动备份。队长或管理员在「团队与权限」备份已同步的版本，队长恢复时与当前版本互换，不回退成员权限。恢复前让所有人完成同步并停止编辑，恢复后逐台核对。服务器没有解密密钥，备份不能找回丢失的队长权限。
 
 ## 维护
@@ -69,3 +69,11 @@ DATA_DIR=/var/lib/circuitflow HOST=127.0.0.1 PORT=8787 node server.mjs
 ```
 
 用独立 HTTPS 域名反代至 `127.0.0.1:8787`，保留 Authorization、X-Owner、If-Match、If-None-Match 等请求头，并允许 OPTIONS、POST、GET、PUT、DELETE。不要记录授权头或请求体。生产环境请勿设置 TEST_BROWSER。Android 应用只允许 HTTPS 服务地址。
+
+## 教学与多用户防护参数
+
+在 .env 中调整后运行 `docker compose up -d`。仅在可信反代后启用 TRUST_PROXY=1，禁止公网直连 Node。
+
+- 每 IP 每分钟默认建队 10、加入 60、写入 120、读取 300、鉴权失败 30 次，分别对应 RATE_CREATE_PER_MIN、RATE_JOIN_PER_MIN、RATE_WRITE_PER_MIN、RATE_READ_PER_MIN、RATE_AUTH_FAIL_PER_MIN。每队写入另限 RATE_TEAM_WRITE_PER_MIN=60。校园网共用出口时，按同时扫码人数和轮询量调高加入、读取额度，遇到 429 按 Retry-After 等待。
+- MAX_CONCURRENT=100，MAX_BOX_BYTES=2950000。v2 团队文件含备份共用 MAX_TOTAL_MB=256，MAX_TOTAL_BYTES 优先，设为 0 不限。旧版房间不计入此配额，无旧客户端时建议 DISABLE_V1=1。
+- TEAM_TTL_DAYS=90。启动及之后有请求时每小时最多检查一次，删除超期未写入的团队，读取不续期。旧文件按修改时间计算。升级前先备份，长期归档可设为 0 关闭清理。

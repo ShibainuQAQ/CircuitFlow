@@ -7,42 +7,107 @@ import {createHash,randomBytes,timingSafeEqual} from 'node:crypto'
 const token=()=>randomBytes(24).toString('base64url')
 const digest=value=>createHash('sha256').update(value).digest()
 const key=value=>digest(value).toString('hex')
-const isBox=s=>typeof s==='string'&&s.length>=40&&s.length<=2950000&&/^[a-zA-Z0-9+/]+=*$/.test(s)
+const isBox=s=>typeof s==='string'&&s.length>=40&&s.length<=maxBox&&/^[a-zA-Z0-9+/]+=*$/.test(s)
 const roleName=['owner','admin','member']
 const display=s=>typeof s==='string'&&s.trim().length>0&&s.length<=24&&!/[\u0000-\u001f]/.test(s)
+export function setting(name,fallback,min=0){
+  const raw=process.env[name]
+  const n=Number(raw===undefined||raw===''?fallback:raw)
+  if(!Number.isSafeInteger(n)||n<min)throw Error('Invalid '+name)
+  return n
+}
+export const maxBox=setting('MAX_BOX_BYTES',2950000,1)
+export const maxBody=Math.min(3000000,maxBox+4096)
+const rates={CREATE:10,JOIN:60,WRITE:120,TEAM_WRITE:60,READ:300,AUTH_FAIL:30}
+for(const k in rates)rates[k]=setting('RATE_'+k+'_PER_MIN',rates[k],1)
 const buckets=new Map()
-function allow(ip){
-  const minute=Math.floor(Date.now()/60000)
-  for(const [k,v] of buckets)if(v.minute!==minute)buckets.delete(k)
-  const b=buckets.get(ip)||{minute,n:0}
-  buckets.set(ip,b)
-  return ++b.n<=12
+let minute
+function charge(kind,id,add=1){
+  const now=Math.floor(Date.now()/60000)
+  if(now!==minute){buckets.clear();minute=now}
+  const key=kind+':'+id,n=buckets.get(key)||0
+  if(n>=rates[kind]||(!n&&buckets.size>=10000))return false
+  if(add)buckets.set(key,n+1)
+  return true
+}
+export function guard(req){
+  const forwarded=process.env.TRUST_PROXY==='1'&&req.headers['x-forwarded-for']?.split(',').map(s=>s.trim()).filter(Boolean).pop()
+  const ip=(forwarded||req.socket.remoteAddress||'local').slice(0,64)
+  return {
+    allow:kind=>charge('AUTH_FAIL',ip,0)&&charge(kind,ip),
+    failed:()=>charge('AUTH_FAIL',ip),
+    write:id=>charge('TEAM_WRITE',id)
+  }
 }
 export function teams(dir,adminToken,write){
   const quick=process.env.QUICK_CREATE==='1'
   const limit=Number(process.env.MAX_TEAMS||50)
   if(!Number.isInteger(limit)||limit<1)throw Error('Invalid MAX_TEAMS')
-  const count=()=>fs.readdirSync(dir).filter(n=>/^team-[\w-]{32}\.json$/.test(n)).length
-  return async(req,reply)=>{
+  const quota=process.env.MAX_TOTAL_BYTES?setting('MAX_TOTAL_BYTES'):setting('MAX_TOTAL_MB',256)*1048576
+  const ttl=setting('TEAM_TTL_DAYS',90)*86400000
+  const files=new Map()
+  let total=0,nextSweep=0
+  for(const name of fs.readdirSync(dir)){
+    if(!/^team-[\w-]{32}\.json$/.test(name))continue
+    const file=path.join(dir,name),{size,mtimeMs}=fs.statSync(file)
+    let updatedAt=mtimeMs
+    if(ttl){
+      try{
+        const row=JSON.parse(fs.readFileSync(file,'utf8'))
+        if(Number.isFinite(row.updatedAt))updatedAt=row.updatedAt
+      }catch{console.warn('Cannot inspect',name);updatedAt=Infinity}
+    }
+    files.set(file,{size,updatedAt})
+    total+=size
+  }
+  function remove(file){
+    fs.unlinkSync(file)
+    total-=files.get(file).size
+    files.delete(file)
+  }
+  function sweep(){
+    const now=Date.now()
+    if(!ttl||now<nextSweep)return
+    nextSweep=now+3600000
+    for(const [file,row] of files)if(now-row.updatedAt>ttl)remove(file)
+  }
+  function save(file,team){
+    team.updatedAt=Date.now()
+    const json=JSON.stringify(team),size=Buffer.byteLength(json)
+    const after=total+size-(files.get(file)?.size||0)
+    if(quota&&after>quota)throw Object.assign(Error('quota'),{code:'EDQUOT'})
+    write(file,json)
+    files.set(file,{size,updatedAt:team.updatedAt})
+    total=after
+  }
+  sweep()
+  return async(req,reply,rate)=>{
+    sweep()
     const method=req.method
     const auth=/^Bearer ([^\s]{1,512})$/.exec(req.headers.authorization||'')?.[1]||''
     const isRoot=auth&&timingSafeEqual(digest(auth),digest(adminToken))
-    if(req.url==='/v2/status'&&method==='GET')return reply(200,{service:'CircuitFlow',version:'1.2.0',quick,api:2,...(isRoot?{teams:count(),limit}:{})})
+    if(req.url==='/v2/status'&&method==='GET'){
+      if(!rate.allow('READ'))return reply(429)
+      return reply(200,{service:'CircuitFlow',version:'1.2.0',quick,api:2,maxBox,...(isRoot?{teams:files.size,limit}:{})})
+    }
     const m=/^\/v2\/teams(?:\/([\w-]{32})(?:\/(join|invite|role|remove|backup|restore|cancel|leave))?)?$/.exec(req.url)
     if(!m)return reply(404)
     const [,id,action]=m
-    const ip=process.env.TRUST_PROXY==='1'?String(req.headers['x-forwarded-for']||'').split(',').pop().trim():req.socket.remoteAddress
-    if((!id||action==='join')&&!allow(ip))return reply(429)
+    const kind=!id?'CREATE':action==='join'?'JOIN':method==='GET'?'READ':'WRITE'
+    if(!rate.allow(kind))return reply(429)
     let body={}
     if(['POST','PUT'].includes(method)){
+      const cap=action?4096:maxBody
+      if(Number(req.headers['content-length'])>cap)return reply(413)
       let size=0
       const chunks=[]
       for await(const chunk of req){
         size+=chunk.length
-        if(size>(!action?3000000:4096))return reply(413)
+        if(size>cap)return reply(413)
         chunks.push(chunk)
       }
       body=JSON.parse(Buffer.concat(chunks).toString())
+      if(typeof body?.box==='string'&&body.box.length>maxBox)return reply(413)
       if(!body||typeof body!=='object')return reply(400)
     }
     const file=path.join(dir,'team-'+(id||token())+'.json')
@@ -57,13 +122,13 @@ export function teams(dir,adminToken,write){
       if(method!=='POST')return reply(405)
       if(!quick&&!isRoot)return reply(401)
       if(!isBox(body.box)||!display(body.name))return reply(400)
-      if(count()>=limit)return reply(507)
+      if(files.size>=limit)return reply(507)
       const access=token(),owner=member(body.name,'owner',access)
       const team={rev:1,box:body.box,users:[owner],invites:[]}
-      write(file,team)
+      save(file,team)
       return reply(201,{...info(team,owner),access,id:path.basename(file,'.json').slice(5)})
     }
-    if(!auth||!fs.existsSync(file))return reply(403)
+    if(!auth||!files.has(file))return reply(403)
     const team=JSON.parse(fs.readFileSync(file,'utf8'))
     const valid=x=>timingSafeEqual(digest(auth),Buffer.from(x.hash,'hex'))
     team.invites=team.invites.filter(x=>x.expires>Date.now())
@@ -75,7 +140,7 @@ export function teams(dir,adminToken,write){
       const access=token(),user=member(body.name,'member',access)
       team.users.push(user)
       team.invites=team.invites.filter(x=>x!==invite)
-      write(file,team)
+      save(file,team)
       return reply(200,{...info(team,user),access,box:team.box})
     }
     const who=team.users.find(valid)
@@ -85,14 +150,15 @@ export function teams(dir,adminToken,write){
     if(!action&&method==='GET'){
       return reply(200,{...info(team,who),...(req.headers['if-none-match']==='"'+team.rev+'"'?{}:{box:team.box})})
     }
+    if(kind==='WRITE'&&!rate.write(id))return reply(429)
     if(!action&&method==='DELETE'&&owner){
-      fs.unlinkSync(file)
+      remove(file)
       return reply(200,{deleted:true})
     }
     if(action==='leave'&&method==='POST'&&!owner){
       team.users=team.users.filter(u=>u!==who)
       team.invites=team.invites.filter(x=>x.by!==who.id)
-      write(file,team)
+      save(file,team)
       return reply(200,{left:true})
     }
     if(!action&&method==='PUT'){
@@ -105,7 +171,7 @@ export function teams(dir,adminToken,write){
       if(team.invites.length>=30)return reply(429)
       const invite=token(),expires=Date.now()+24*3600000
       team.invites.push({hash:key(invite),by:who.id,expires})
-      write(file,team)
+      save(file,team)
       return reply(201,{invite,expires})
     }else if(action==='cancel'){
       team.invites=owner?[]:team.invites.filter(x=>x.by!==who.id)
@@ -126,7 +192,7 @@ export function teams(dir,adminToken,write){
       }else team.users=team.users.filter(u=>u!==target)
       team.invites=team.invites.filter(x=>x.by!==target.id)
     }else return reply(403)
-    write(file,team)
+    save(file,team)
     return reply(200,{...info(team,who),...(action==='restore'?{box:team.box}:{})})
   }
 }

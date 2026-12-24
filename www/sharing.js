@@ -5,7 +5,7 @@ let room=null, pending=null
 function joinButton(){
   return `<section class="homeTop" aria-label="项目入口">
     <button class="joinCta" data-act="join">${icon('scan',23)}
-      <span class="joinText"><b>受邀加入项目</b><small>扫码、从相册选图或输入邀请码</small></span>${icon('right',19)}
+      <span class="joinText"><b>受邀加入项目</b><small>扫码、选图或粘贴邀请码</small></span>${icon('right',19)}
     </button>
     <div class="homeList">
       ${[['add','plus','新建项目'],['contest','flag','新建竞赛'],['modes','users','协作与备份']].map(([act,glyph,text])=>
@@ -160,11 +160,12 @@ function conflictForm(r,conflicts,remote){
     else pollRoom(r)
   },{once:true})
 }
+const pollDelay=ms=>Math.round(ms*(0.8+Math.random()*0.4))
 async function pollRoom(r){
   if(!r||r!==room||r.host||r.working||r.paused||sheet.open||document.hidden||undo)return
   r.working=true
   const previousRev=r.rev
-  r.due=Date.now()+6000
+  r.due=Date.now()+pollDelay(6000)
   try{
     if(r.team&&!navigator.onLine)throw Error('当前离线')
     const reply=await send(r,{})
@@ -217,7 +218,7 @@ async function pollRoom(r){
       applyCompletions()
       watchAssignments(r)
       r.delay=previousRev!==r.rev?6000:Math.min(60000,(r.delay||6000)*2)
-      r.due=Date.now()+r.delay
+      r.due=Date.now()+pollDelay(r.delay)
     }
     statusRoom(r,'已同步 '+clockText())
   }catch(err){
@@ -225,10 +226,10 @@ async function pollRoom(r){
     if(r.team&&err.status===403){native?.watchTeam?.('');r.watched=null;r.denied=true;r.role='';r.users=[]}
     if(!r.id){stopSharing();toast(err.message)}
     else{
-      if(r.team){
+      if(r.team||err.retryAfterMs){
         r.backoff=true
         r.delay=Math.min(300000,Math.max([429,503].includes(err.status)?60000:12000,(r.delay||6000)*2))
-        r.due=Date.now()+r.delay
+        r.due=Date.now()+Math.max(err.retryAfterMs||0,pollDelay(r.delay))
       }
       statusRoom(r,r.denied?'访问已撤销 · 保留本机副本':err.message+' · 本机待同步')
     }

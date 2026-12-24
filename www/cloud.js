@@ -31,6 +31,7 @@ async function unseal(box,secret,raw=false){
   return raw?decoded:Exchange.clean(decoded)
 }
 async function requestServer(origin,id,token,method,box,headers={}){
+  if(box?.length>2950000)throw Error('项目数据过大，请先备份或精简记录')
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000)
   try{
     const response=await fetch(origin+'/v1/rooms'+(id?'/'+id:''),{
@@ -38,6 +39,12 @@ async function requestServer(origin,id,token,method,box,headers={}){
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},
       body:box?JSON.stringify({box}):undefined
     })
+    if(response.status===429||response.status===503){
+      const seconds=response.headers.get('Retry-After')
+      const error=Object.assign(Error(response.status===429?'操作过于频繁，请稍后再试':'服务暂不可用'),{status:response.status})
+      if(/^\d+$/.test(seconds))error.retryAfterMs=Math.min(300000,Math.max(5000,Number(seconds)*1000))
+      throw error
+    }
     if(response.status===409)return {wait:true}
     if(response.status===304)return {unchanged:true}
     if(response.status===413)throw Error('项目数据过大，暂时无法同步')

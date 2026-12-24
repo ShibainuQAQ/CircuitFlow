@@ -1,11 +1,29 @@
 services:
   sync:
     build: .
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 128
     restart: unless-stopped
     environment:
       CREATE_TOKEN: ${CREATE_TOKEN:?Set CREATE_TOKEN}
       QUICK_CREATE: ${QUICK_CREATE:-0}
       MAX_TEAMS: ${MAX_TEAMS:-50}
+      MAX_TOTAL_MB: "${MAX_TOTAL_MB:-256}"
+      MAX_TOTAL_BYTES: "${MAX_TOTAL_BYTES:-}"
+      TEAM_TTL_DAYS: "${TEAM_TTL_DAYS:-90}"
+      MAX_BOX_BYTES: "${MAX_BOX_BYTES:-2950000}"
+      RATE_CREATE_PER_MIN: "${RATE_CREATE_PER_MIN:-10}"
+      RATE_JOIN_PER_MIN: "${RATE_JOIN_PER_MIN:-60}"
+      RATE_WRITE_PER_MIN: "${RATE_WRITE_PER_MIN:-120}"
+      RATE_TEAM_WRITE_PER_MIN: "${RATE_TEAM_WRITE_PER_MIN:-60}"
+      RATE_READ_PER_MIN: "${RATE_READ_PER_MIN:-300}"
+      RATE_AUTH_FAIL_PER_MIN: "${RATE_AUTH_FAIL_PER_MIN:-30}"
+      DISABLE_V1: "${DISABLE_V1:-0}"
+      MAX_CONCURRENT: "${MAX_CONCURRENT:-100}"
       TRUST_PROXY: "1"
     volumes:
       - rooms:/data

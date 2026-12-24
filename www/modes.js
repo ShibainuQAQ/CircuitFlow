@@ -10,22 +10,22 @@ function modeChoices(active, ready = {}) {
       id: 'local',
       title: '本地模式',
       description: sameNetwork
-        ? '数据留在本机，可在同一 Wi-Fi 或热点协作'
-        : '离线使用，安卓端可在同一网络协作',
+        ? '本机保存，支持同网协作'
+        : '离线使用，安卓支持同网协作',
       state: current === 'local' ? '当前' : ''
     },
     {
       id: 'quick',
       title: '快捷协作',
-      description: '创建项目，邀请队友一起更新进度',
+      description: '邀请队友同步进度',
       state: current === 'quick' ? '当前' : '建队'
     },
     {
       id: 'self',
       title: '自主部署',
       description: selfConfigured
-        ? '查看服务状态与管理选项'
-        : '引导安装、测试连接和更新服务',
+        ? '查看和管理服务'
+        : '安装、测试或更新服务',
       state: current === 'self'
         ? (selfConfigured ? '当前' : '当前 · 未配置')
         : (selfConfigured ? '可管理' : '未配置')

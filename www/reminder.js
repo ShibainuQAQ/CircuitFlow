@@ -76,9 +76,9 @@ function reminderForm(){
   openSheet('提醒设置',`<div id="alarmRows"></div>
     ${field('新任务默认提醒',choice('alarmDefault',options([['','不提醒'],['09:00','当天 9:00'],['previous','前一天 20:00'],['custom','自定时间']],['','09:00','previous'].includes(localStorage.getItem('alarmDefault')||'')?localStorage.getItem('alarmDefault'):'custom')))}
     <label class="field" id="defaultClock">当天时间<input type="time" id="customClock"></label>
-    ${help('默认时间已过时，仅安排日程。可在任务中另选时间。')}
+    ${help('默认时间已过则只排日程，可另选提醒时间。')}
     ${available?toggle('deadlineAlerts','deadlineAlerts','截止前一天 20:00')+toggle('teamAlerts','teamAlerts','后台检查团队分工')+
-    help('定期联网检查当前连接团队分配给你的任务。请先设置本机身份。省电模式下可能延迟。')+
+    help('设置本机身份后定期联网检查分工，省电模式下可能延迟。')+
     '<div class="remindTest"><button type="button" id="testNow">发送测试通知</button><button type="button" id="testLater">1 分钟后测试</button></div><div id="alarmFeedback" role="status"></div>':''}`,()=>{
       const pref=$('#alarmDefault').value
       if(pref==='custom'&&!$('#customClock').value)return error('请选择默认时间')

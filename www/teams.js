@@ -25,7 +25,10 @@ async function busy(fn){
 function infoSheet(title,body){
   openSheet(title,body,()=>sheet.close(),null,'完成')
 }
+const boxLimits=new Map()
 async function api(r,action='',method='GET',data,headers={}){
+  const limit=r.maxBox||boxLimits.get(r.origin)||2950000
+  if(data?.box?.length>limit)throw Error('项目数据过大，请先备份或精简记录')
   const ctrl=new AbortController()
   const timer=setTimeout(()=>ctrl.abort(),12000)
   try{
@@ -37,8 +40,15 @@ async function api(r,action='',method='GET',data,headers={}){
       credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal})
     if(res.status===409&&method==='PUT')return {wait:true}
     const msg={400:'请检查昵称和项目内容',401:'该服务需要有效的创建口令',403:'邀请已失效或当前设备无权限',404:'未找到新版服务，请检查地址或更新',409:'远端已有更新，请同步后再试',413:'数据太大，请先备份',429:'操作次数或待用邀请过多，请稍后再试',503:'服务暂不可用或额度已用完',507:'团队容量已满，请联系队长或换用自建服务'}
-    if(!res.ok)throw Object.assign(Error(msg[res.status]||'服务暂时不可用'),{status:res.status})
-    return await res.json()
+    if(!res.ok){
+      const error=Object.assign(Error(msg[res.status]||'服务暂时不可用'),{status:res.status})
+      const seconds=res.headers.get('Retry-After')
+      if(/^\d+$/.test(seconds))error.retryAfterMs=Math.min(300000,Math.max(5000,Number(seconds)*1000))
+      throw error
+    }
+    const result=await res.json()
+    if(action==='status'&&Number.isSafeInteger(result.maxBox)&&result.maxBox>0)boxLimits.set(r.origin,result.maxBox)
+    return result
   }catch(e){
     if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw Error(navigator.onLine?'连接失败，请检查网络或换用自建服务':'当前离线')
     throw e
